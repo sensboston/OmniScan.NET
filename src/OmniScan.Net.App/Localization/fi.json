@@ -85,6 +85,8 @@
   "AssistClearKey": "Tyhjennä avain",
   "ServerNoScanner": "Tähän tietokoneeseen ei ole liitetty skanneria, joten jaettavaa ei ole.",
   "CheckUpdates": "Tarkista päivitykset automaattisesti",
+  "DetectReceipts": "Tunnista kuitit",
+  "DetectReceiptsHint": "Lasilla olevat kuitit tallennetaan yksitellen nimillä receipt_001, receipt_002… Numerointi on yhteinen skannausten kanssa.",
   "UpdateAvailableFormat": "OmniScan {0} on julkaistu (tämä on {1}).\n\nLadataanko ja asennetaanko se nyt? OmniScan käynnistyy sen jälkeen uudelleen.",
   "UpdateDownloadingFormat": "Ladataan päivitystä… {0} %",
   "UpdateFailed": "Päivitystä ei voitu asentaa:",

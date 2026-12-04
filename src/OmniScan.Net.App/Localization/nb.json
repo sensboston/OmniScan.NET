@@ -85,6 +85,8 @@
   "AssistClearKey": "Tøm nøkkelen",
   "ServerNoScanner": "Ingen skanner er koblet til denne datamaskinen, så det er ingenting å dele.",
   "CheckUpdates": "Se etter oppdateringer automatisk",
+  "DetectReceipts": "Gjenkjenn kvitteringer",
+  "DetectReceiptsHint": "Kvitteringer på glasset lagres én og én som receipt_001, receipt_002… Nummereringen deles med skanningene.",
   "UpdateAvailableFormat": "OmniScan {0} er ute (du har {1}).\n\nLaste ned og installere nå? OmniScan starter på nytt etterpå.",
   "UpdateDownloadingFormat": "Laster ned oppdateringen… {0} %",
   "UpdateFailed": "Oppdateringen kunne ikke installeres:",

@@ -85,6 +85,8 @@
   "AssistClearKey": "Izbriši ključ",
   "ServerNoScanner": "Na ta računalnik ni priključen noben optični bralnik, zato ni česa deliti.",
   "CheckUpdates": "Samodejno preverjaj posodobitve",
+  "DetectReceipts": "Prepoznaj račune",
+  "DetectReceiptsHint": "Računi na steklu se shranijo posamič kot receipt_001, receipt_002… Številčenje je skupno s skeni.",
   "UpdateAvailableFormat": "Izšel je OmniScan {0} (imate {1}).\n\nGa prenesem in namestim zdaj? OmniScan se nato znova zažene.",
   "UpdateDownloadingFormat": "Prenašanje posodobitve… {0} %",
   "UpdateFailed": "Posodobitve ni bilo mogoče namestiti:",

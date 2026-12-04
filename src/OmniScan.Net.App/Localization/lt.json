@@ -85,6 +85,8 @@
   "AssistClearKey": "Išvalyti raktą",
   "ServerNoScanner": "Prie šio kompiuterio neprijungtas joks skeneris, todėl nėra ką bendrinti.",
   "CheckUpdates": "Automatiškai tikrinti naujinimus",
+  "DetectReceipts": "Atpažinti čekius",
+  "DetectReceiptsHint": "Ant stiklo esantys čekiai išsaugomi po vieną kaip receipt_001, receipt_002… Numeracija bendra su skenavimais.",
   "UpdateAvailableFormat": "Išleista OmniScan {0} (jūsų {1}).\n\nAtsisiųsti ir įdiegti dabar? Po to OmniScan pasileis iš naujo.",
   "UpdateDownloadingFormat": "Atsisiunčiamas naujinimas… {0} %",
   "UpdateFailed": "Naujinimo įdiegti nepavyko:",

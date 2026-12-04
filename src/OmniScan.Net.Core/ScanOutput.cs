@@ -11,13 +11,20 @@ public static class ScanOutput
 {
     public const string DefaultPrefix = "scan";
 
+    /// <summary>Names of cut-out store receipts (<c>receipt_004.jpg</c>).</summary>
+    public const string ReceiptPrefix = "receipt";
+
+    /// <summary>Prefixes that share one numbering: <c>scan_003.jpg</c>, then <c>receipt_004.jpg</c>.</summary>
+    private static readonly string[] SharedPrefixes = [DefaultPrefix, ReceiptPrefix];
+
     public static string DayFolder(string root, DateTime date) =>
         Path.Combine(root, date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
     /// <summary>
     /// Creates the folder if needed and opens a new file named <c>{prefix}_{NNN}{extension}</c>.
     /// Numbering runs through all output formats: <c>scan_003.jpg</c> is followed by <c>scan_004.pdf</c>,
-    /// so one number is one scan and sorting by name follows the order of scanning.
+    /// so one number is one scan and sorting by name follows the order of scanning. Scans and receipts
+    /// share it too (<c>scan_004.jpg</c>, <c>receipt_005.jpg</c>); any other prefix counts on its own.
     /// Creation is atomic: a name taken meanwhile by another writer is skipped, nothing is overwritten.
     /// The caller owns the returned stream; its <see cref="FileStream.Name"/> is the full path.
     /// </summary>
@@ -31,15 +38,16 @@ public static class ScanOutput
 
         Directory.CreateDirectory(folder);
         string[] extensions = Extensions(extension);
+        string[] prefixes = SharedPrefixes.Contains(prefix, StringComparer.OrdinalIgnoreCase) ? SharedPrefixes : [prefix];
 
         // All saves of this program (local and remote scans alike) go through here: choosing the number
         // under one lock keeps a JPEG and a PDF saved at the same moment from sharing a number.
         // CreateNew still guards the exact name against any other writer.
         lock (Gate)
         {
-            for (int number = NextNumber(folder, prefix, extensions); ; number++)
+            for (int number = prefixes.Max(p => NextNumber(folder, p, extensions)); ; number++)
             {
-                if (extensions.Any(e => File.Exists(Path.Combine(folder, FileName(prefix, number, e)))))
+                if (prefixes.Any(p => extensions.Any(e => File.Exists(Path.Combine(folder, FileName(p, number, e))))))
                     continue;
                 string path = Path.Combine(folder, FileName(prefix, number, extension));
                 try

@@ -22,6 +22,7 @@ public sealed class SettingsModel
         Language = settings.Language ?? "";
         ServerEnabled = settings.ServerEnabled;
         CheckUpdates = settings.CheckUpdates;
+        DetectReceipts = settings.DetectReceipts;
         AutoContinueSeconds = settings.AutoContinueSeconds;
         Theme = settings.Theme;
         JpegQuality = settings.JpegQuality;
@@ -65,6 +66,8 @@ public sealed class SettingsModel
     public bool ServerEnabled { get; set; }
 
     public bool CheckUpdates { get; set; }
+
+    public bool DetectReceipts { get; set; }
 
     /// <summary>There is a scanner here to share (or sharing is on and may be turned off).</summary>
     public bool CanShare { get; }
@@ -113,6 +116,7 @@ public sealed class SettingsModel
         settings.Language = language;
         settings.ServerEnabled = ServerEnabled;
         settings.CheckUpdates = CheckUpdates;
+        settings.DetectReceipts = DetectReceipts;
         settings.AutoContinueSeconds = AutoContinueSeconds;
         settings.Theme = Theme;
         settings.JpegQuality = JpegQuality;

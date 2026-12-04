@@ -60,6 +60,8 @@ color mode (Color / Grayscale / Black & White), scan area, preview scan.
   after the highest number in that folder, and existing files are never overwritten. The check and the file
   creation are atomic (`FileMode.CreateNew` with retry), so several photos cut from one
   scan, or a local and a remote scan finishing at once, never collide.
+- Store receipts (see below) are named `receipt_004.jpg` and take their number from the same counter:
+  `scan_003.jpg`, `receipt_004.jpg`, `scan_005.pdf`.
 - The date of the folder is taken when the scan (or a multi-page session) starts.
 - Output formats: PNG, JPEG, TIFF (lossless: LZW, G4 for black & white), PDF (single or multi-page).
 
@@ -121,6 +123,16 @@ the layout keeps together as one sheet are taken one by one when each of them is
 more stickers lie on the glass in an image format, a hint like the document hint offers the mode;
 the preview then shows each sticker's outline instead of its frame. Stickers are not sent to the
 online services: they are kept as they lie.
+
+**Receipts** (one checkbox in the settings, "Detect store receipts", off by default; no mode of its
+own). A receipt is a slip: a strip of text 1.2 to 4.5 inches wide (57 or 80 mm thermal paper, a delivery
+ticket) and at least 3 inches long, measured along its own turn, with at least 8 lines of text. A page is
+wider, a note or a label shorter, a business card is a solid picture to the layout. The white paper of a
+receipt hardly shows on the white lid, so the slip is its column of text. Receipts and cards are laid out
+close together, so a photo or a card never joins a slip as "a picture on the sheet" (it does join a page:
+an ID card on a letter); this holds with the setting off too, and the receipts are then plain pictures,
+one file each. With the setting on they are saved under their own name. Frames adjusted on the preview
+are checked again on the full scan: the small print of a crumpled receipt does not read at 75 dpi.
 
 The pipeline always runs on the machine where the user sits (the client), including for
 remote scanners: the server only acquires and returns the raw frame (lossless).

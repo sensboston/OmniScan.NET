@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Leptonica;
+using OmniScan.Net.Core;
 using OmniScan.Net.Imaging;
 
 namespace OmniScan.Net.Tests;
@@ -219,6 +221,85 @@ public sealed class PipelineTests
         PipelineResult result = ScanPipeline.Process(bed, PipelineOptions.All);
 
         Assert.Equal(4, result.Images.Count);
+    }
+
+    /// <summary>A long receipt, a short one, and a business card laid close to the short one.</summary>
+    private static Pix ReceiptsAndCard()
+    {
+        Pix bed = Bed();
+        TextBlock(bed, 0.5, 0.5, 2.8, 9.0);
+        TextBlock(bed, 4.5, 0.5, 1.8, 5.0);
+        Photo(bed, 5.6, 7.3, 3.5, 2.0, 0);   // 0.3 in under the short receipt
+        return bed;
+    }
+
+    [Fact]
+    public void Receipts_AreMarked_ACardNextToOneIsNot()
+    {
+        PipelineOptions options = PipelineOptions.All with { Receipts = true };
+
+        IReadOnlyList<CutFrame> frames = ScanPipeline.Plan(ReceiptsAndCard(), options);
+
+        Assert.Equal(3, frames.Count);
+        Assert.Equal(2, frames.Count(f => f.Receipt));
+        CutFrame card = Assert.Single(frames, f => !f.Receipt);
+        Assert.Equal(ItemKind.Photo, card.Kind);
+    }
+
+    [Fact]
+    public void Receipts_Off_NothingIsMarked_ButTheCardStaysApart()
+    {
+        IReadOnlyList<CutFrame> frames = ScanPipeline.Plan(ReceiptsAndCard(), PipelineOptions.All);
+
+        Assert.Equal(3, frames.Count);
+        Assert.DoesNotContain(frames, f => f.Receipt);
+    }
+
+    [Theory]
+    [InlineData(6.0, 6.0)]   // a page
+    [InlineData(2.5, 1.5)]   // a note: too short for a receipt
+    public void PageOrShortNote_IsNotAReceipt(double width, double height)
+    {
+        Pix bed = Bed();
+        TextBlock(bed, 1.0, 1.0, width, height);
+
+        CutFrame frame = Assert.Single(ScanPipeline.Plan(bed, PipelineOptions.All with { Receipts = true }));
+
+        Assert.False(frame.Receipt);
+    }
+
+    [Fact]
+    public void Receipts_AreSavedUnderTheirOwnName_NumberedWithTheScans()
+    {
+        using TempFolder temp = new();
+        DateTime day = new(2026, 12, 4);
+        string folder = ScanOutput.DayFolder(temp.Path, day);
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder, "scan_001.jpg"), []);
+        ScannedFrame frame = new(Pix.WriteMemBmp(ReceiptsAndCard()), "image/bmp", Dpi);
+        SaveOptions options = new(temp.Path, day, OutputFormat.Jpeg, 80, 0, PipelineOptions.All with { Receipts = true });
+
+        SaveResult result = ScanSaver.Save(frame, options);
+
+        Assert.Equal(["receipt_002.jpg", "receipt_003.jpg", "scan_004.jpg"], result.Files.Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public void AdjustedFrames_AreReceipts_AsFoundOnTheFullScan()
+    {
+        // Frames from the preview, moved a little by hand, come without the mark.
+        using TempFolder temp = new();
+        Pix bed = ReceiptsAndCard();
+        PipelineOptions options = PipelineOptions.All with { Receipts = true };
+        List<CutFrame> adjusted = ScanPipeline.Plan(bed, options)
+            .Select(f => new CutFrame(f.Rect with { Cx = f.Rect.Cx + 6 }, f.Kind, Manual: true).Normalize(bed.Width))
+            .ToList();
+        ScannedFrame frame = new(Pix.WriteMemBmp(bed), "image/bmp", Dpi);
+        SaveOptions save = new(temp.Path, new DateTime(2026, 12, 4), OutputFormat.Png, 80, 0, options, adjusted);
+
+        SaveResult result = ScanSaver.Save(frame, save);
+
+        Assert.Equal(["receipt_001.png", "receipt_002.png", "scan_003.png"], result.Files.Select(Path.GetFileName).Order());
     }
 
     [Fact]

@@ -85,6 +85,8 @@
   "AssistClearKey": "Borrar la clave",
   "ServerNoScanner": "No hay ningún escáner conectado a este equipo, así que no hay nada que compartir.",
   "CheckUpdates": "Buscar actualizaciones automáticamente",
+  "DetectReceipts": "Detectar tiques de compra",
+  "DetectReceiptsHint": "Los tiques sobre el cristal se guardan uno a uno como receipt_001, receipt_002… La numeración es común con los escaneos.",
   "UpdateAvailableFormat": "Ya está disponible OmniScan {0} (tiene la {1}).\n\n¿Descargarla e instalarla ahora? OmniScan se reiniciará después.",
   "UpdateDownloadingFormat": "Descargando la actualización… {0} %",
   "UpdateFailed": "No se pudo instalar la actualización:",
