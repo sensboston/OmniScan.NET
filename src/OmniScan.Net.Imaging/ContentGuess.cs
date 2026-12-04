@@ -79,6 +79,26 @@ public static class ContentGuess
     }
 
     /// <summary>
+    /// Photos or cards on the glass and nothing that reads as a page, for the hint away from PDF. Stricter
+    /// than <see cref="ContentKind.Photos"/>: a page on colored paper is a solid "photo" to the layout, and a
+    /// printed sheet may lie next to a photo; either keeps the scan a document.
+    /// </summary>
+    public static bool LooksLikePhotos(Pix page)
+    {
+        IReadOnlyList<BedItem> items = BedLayout.Group(MarkText(page, BedAnalyzer.Analyze(page)));
+        if (!items.Any(i => i.Kind == ItemKind.Photo))
+            return false;
+        int dpi = page.XRes > 0 ? page.XRes : 300;
+        double maxArea = MaxPhotoArea * dpi * dpi;
+        return items.All(i => i.Kind == ItemKind.Photo
+            ? i.Bounds.Width * i.Bounds.Height <= maxArea
+            : CountTextLines(page, i.Box) < MinTextLines);
+    }
+
+    /// <summary>Square inches: an 8 x 7 photo at most; a Letter or A4 sheet is 93-97.</summary>
+    private const double MaxPhotoArea = 56;
+
+    /// <summary>
     /// How much of <paramref name="area"/> is covered by anything darker than paper (<c>Coverage</c>), and
     /// which share of that is colored (<c>ColorShare</c>). Measured at a low resolution.
     /// </summary>

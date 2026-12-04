@@ -61,7 +61,7 @@ color mode (Color / Grayscale / Black & White), scan area, preview scan.
   creation are atomic (`FileMode.CreateNew` with retry), so several photos cut from one
   scan, or a local and a remote scan finishing at once, never collide.
 - The date of the folder is taken when the scan (or a multi-page session) starts.
-- Output formats: PNG, JPEG, PDF (single or multi-page).
+- Output formats: PNG, JPEG, TIFF (lossless: LZW, G4 for black & white), PDF (single or multi-page).
 
 ---
 
@@ -80,7 +80,7 @@ Each acquired frame goes through a configurable chain of stages
 4. **Straighten** — skew correction plus page orientation (0/90/180/270) for text pages.
 5. **Turn scans upside down** — a per-scanner option for devices whose frames come out
    rotated by 180 degrees when a page is placed the usual way.
-6. **Encode** — PNG / JPEG / PDF. Every result can still be rotated or deleted in the strip
+6. **Encode** — PNG / JPEG / TIFF / PDF. Every result can still be rotated or deleted in the strip
    below the preview.
 
 **Document hint.** When an image format is chosen and a preview or scan is clearly a document
@@ -89,6 +89,12 @@ it continues as a multi-page PDF: after a preview the sheet is scanned as page 1
 that scan becomes page 1 instead of the image file.
 Photos standing apart on the glass never count as a document, and an unclear case gets no hint.
 The hint is shown at most once per run.
+
+**Photos hint**, the reverse: when PDF is chosen and a preview or the first page of a new PDF shows
+photos or cards (and nothing that reads as a page: a sheet on colored paper is a solid "photo" to the
+layout, but as large as a page), the bar offers the image format chosen last (JPEG by default). After
+a preview the frames are shown for the scan; after the first page, that page is dropped and the same
+scan is saved as pictures, one file per photo. Declined, the page card follows as usual. Once per run.
 
 **Colored paper** (a checkbox that is off at every start, disabled for black & white): sheets and PDF
 pages printed on colored paper get a white background. A flatbed lights the sheet evenly, so the paper
@@ -165,7 +171,9 @@ Rarely changed options live in a separate dialog (gear button next to the scanne
 
 - UI language: "same as Windows" or any of the bundled translations (Localization/*.json,
   English fallback for missing keys);
-- theme: light (default) or dark;
+- theme: light (default) or dark. The Fluent theme draws check marks and arrows with Segoe Fluent
+  Icons or Segoe MDL2 Assets, fonts that came with Windows 10; before that (Windows 7 and 8, not
+  supported but working) the classic look is used, light only. Button icons are drawn paths, not glyphs;
 - JPEG quality (50–100, default 75), also used for gray and color images inside PDFs;
 - turn scans upside down, per scanner;
 - auto-continue delay for multi-page PDF;

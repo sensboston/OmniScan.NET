@@ -104,6 +104,9 @@ public static class ScanSaver
         File.Move(temp, path, overwrite: true);
     }
 
+    /// <summary>Whether photos lie on the glass and nothing that reads as a page (see <see cref="ContentGuess.LooksLikePhotos"/>).</summary>
+    public static bool LooksLikePhotos(ScannedFrame frame, int rotation) => ContentGuess.LooksLikePhotos(Prepare(frame, rotation));
+
     /// <summary>A small BMP of an image for a thumbnail.</summary>
     public static byte[] Thumbnail(Pix image, int maxSide) => FrameCodec.PreviewBmp(image, maxSide);
 

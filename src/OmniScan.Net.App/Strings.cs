@@ -174,6 +174,11 @@ public static class Strings
     public static string StickersHintSavedFormat => T();
     public static string ScanAsStickers => T();
     public static string RedoAsStickers => T();
+    public static string LooksLikePhotos => T();
+    public static string PhotosHintDetailFormat => T();
+    public static string PhotosHintSavedFormat => T();
+    public static string ScanAsImagesFormat => T();
+    public static string RedoAsImagesFormat => T();
     public static string PageAddedFormat => T();
     public static string ScanAgain => T();
     public static string Close => T();
