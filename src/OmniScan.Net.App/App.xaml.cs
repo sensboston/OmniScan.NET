@@ -353,12 +353,51 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// The Fluent theme draws check marks, combo box arrows and the like with Segoe Fluent Icons or
+    /// Segoe MDL2 Assets, fonts that came with Windows 10; before that they show as empty boxes, and
+    /// switching to dark goes wrong. There the classic look is used, light only.
+    /// </summary>
+    public static bool HasFluentTheme { get; } = OperatingSystem.IsWindowsVersionAtLeast(10);
+
     /// <summary>Switches the Fluent theme of all windows at once (no restart needed).</summary>
-    private void ApplyTheme(UiTheme theme) => ThemeMode = theme switch
+    private void ApplyTheme(UiTheme theme)
     {
-        UiTheme.Dark => ThemeMode.Dark,
-        _ => ThemeMode.Light,
-    };
+        if (!HasFluentTheme)
+        {
+            AddClassicResources();
+            return;
+        }
+
+        ThemeMode = theme switch
+        {
+            UiTheme.Dark => ThemeMode.Dark,
+            _ => ThemeMode.Light,
+        };
+    }
+
+    /// <summary>The Fluent resources the windows refer to, with their light values, for the classic look.</summary>
+    private void AddClassicResources()
+    {
+        if (Resources.Contains("AccentFillColorDefaultBrush"))
+            return;
+        Resources["AccentFillColorDefaultBrush"] = Brush(0x00, 0x5F, 0xB8);
+        Resources["SurfaceStrokeColorDefaultBrush"] = Brush(0xC8, 0xC8, 0xC8);
+        Resources["SolidBackgroundFillColorBaseBrush"] = Brush(0xF3, 0xF3, 0xF3);
+        Resources["SystemFillColorSuccessBrush"] = Brush(0x0F, 0x7B, 0x0F);
+        Resources["SystemFillColorCriticalBrush"] = Brush(0xC4, 0x2B, 0x1C);
+        Resources["SystemFillColorCautionBackgroundBrush"] = Brush(0xFF, 0xF4, 0xCE);
+        Style accent = new(typeof(Button));
+        accent.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
+        Resources["AccentButtonStyle"] = accent;
+
+        static System.Windows.Media.SolidColorBrush Brush(byte r, byte g, byte b)
+        {
+            System.Windows.Media.SolidColorBrush brush = new(System.Windows.Media.Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+    }
 
     private async Task SetRemoteRotationAsync(MainViewModel model, string deviceId, int rotation)
     {
