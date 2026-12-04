@@ -25,6 +25,7 @@ public enum OutputFormat
     Png,
     Jpeg,
     Pdf,
+    Tiff,
 }
 
 public static class OutputFormats
@@ -34,6 +35,7 @@ public static class OutputFormats
         OutputFormat.Png => ".png",
         OutputFormat.Jpeg => ".jpg",
         OutputFormat.Pdf => ".pdf",
+        OutputFormat.Tiff => ".tif",
         _ => throw new System.ArgumentOutOfRangeException(nameof(format)),
     };
 }
