@@ -73,10 +73,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private int _blankRotation;
 
     // "Looks like a document": offered once per run when a sheet of text is scanned into an image file.
+    // "Looks like photos" is its reverse, offered once per run for the first page of a new PDF.
     private bool _documentHintUsed;
+    private bool _photosHintUsed;
     private bool _hasDocumentHint;
-    private ScannedFrame? _hintFrame;   // set when the image is already saved: it is redone as a PDF page
+    private ScannedFrame? _hintFrame;   // set when the scan is already saved: it is redone in the other format
     private int _hintRotation;
+    private BitmapSource? _hintPageThumb;   // the PDF page a photos hint stands for, to show its card on dismiss
+
+    // The image format the photos hint offers: the last one chosen.
+    private OutputFormat _imageFormat;
 
     // The last PDF saved in this run, kept so that pages can still be added to it.
     private (string Path, PdfPage[] Pages, DateTime Started)? _lastPdf;
@@ -87,6 +93,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _store = store;
         _settings = settings;
+        _imageFormat = settings.Format == OutputFormat.Pdf ? OutputFormat.Jpeg : settings.Format;
         AllSources = SourceOptions();
         AllColorModes = ColorModeOptions();
         _sources = AllSources;
@@ -114,7 +121,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         AppendLastPdfCommand = new RelayCommand(() => _ = AppendLastPdfAsync(), () => CanAppendLastPdf && !IsBusy);
         DiscardPdfCommand = new RelayCommand(DiscardPdf, () => Session.HasPages && !IsBusy);
         DocumentHintCommand = new RelayCommand(() => _ = AcceptDocumentHintAsync(), () => HasDocumentHint && !IsBusy);
-        DismissDocumentHintCommand = new RelayCommand(HideDocumentHint);
+        DismissDocumentHintCommand = new RelayCommand(DismissDocumentHint);
         Session.ScanRequested += automatic =>
         {
             if (CanScan())
@@ -284,6 +291,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (!SetSetting(_settings.Format, value, v => _settings.Format = v))
                 return;
+            if (value != OutputFormat.Pdf)
+                _imageFormat = value;
             OnPropertyChanged(nameof(IsPdf));
             OnPropertyChanged(nameof(IsImageFormat));
             OnPropertyChanged(nameof(IsPng));
@@ -298,23 +307,48 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>The scan looks like a document while an image format is chosen.</summary>
     public bool HasDocumentHint => _hasDocumentHint;
 
-    /// <summary>The card offers stickers (cut along their outline) rather than a PDF.</summary>
-    private bool _hintStickers;
+    private enum HintKind
+    {
+        /// <summary>A sheet of text scanned into an image: PDF is offered.</summary>
+        Document,
+        /// <summary>Stickers: cutting them along their outline is offered.</summary>
+        Stickers,
+        /// <summary>Photos scanned into a PDF: an image format is offered.</summary>
+        Photos,
+    }
+
+    private HintKind _hint;
     private bool _stickersHintUsed;
 
-    public string DocumentHintTitle => _hintStickers ? Strings.LooksLikeStickers : Strings.LooksLikeDocument;
+    private string ImageFormatName => Formats.First(f => f.Value == _imageFormat).Label;
 
-    /// <summary>"Scan to PDF" after a preview, "Redo as PDF" when the image is already saved.</summary>
-    public string DocumentHintAction => _hintStickers
-        ? _hintFrame is null ? Strings.ScanAsStickers : Strings.RedoAsStickers
-        : _hintFrame is null ? Strings.ScanToPdf : Strings.RedoAsPdf;
+    public string DocumentHintTitle => _hint switch
+    {
+        HintKind.Stickers => Strings.LooksLikeStickers,
+        HintKind.Photos => Strings.LooksLikePhotos,
+        _ => Strings.LooksLikeDocument,
+    };
 
-    /// <summary>What happens: the sheet is scanned into a PDF, or the saved file is redone as a PDF without scanning again.</summary>
-    public string DocumentHintText => _hintStickers
-        ? _hintFrame is null ? Strings.StickersHintDetail : string.Format(Strings.StickersHintSavedFormat, Results.Count)
-        : _hintFrame is null
+    /// <summary>"Scan to PDF" after a preview, "Redo as PDF" when the scan is already saved; likewise for the others.</summary>
+    public string DocumentHintAction => _hint switch
+    {
+        HintKind.Stickers => _hintFrame is null ? Strings.ScanAsStickers : Strings.RedoAsStickers,
+        HintKind.Photos => string.Format(_hintFrame is null ? Strings.ScanAsImagesFormat : Strings.RedoAsImagesFormat, ImageFormatName),
+        _ => _hintFrame is null ? Strings.ScanToPdf : Strings.RedoAsPdf,
+    };
+
+    /// <summary>What happens: the scan is made in the other format, or what is saved is redone without scanning again.</summary>
+    public string DocumentHintText => _hint switch
+    {
+        HintKind.Stickers => _hintFrame is null
+            ? Strings.StickersHintDetail
+            : string.Format(Strings.StickersHintSavedFormat, Results.Count),
+        HintKind.Photos => string.Format(_hintFrame is null ? Strings.PhotosHintDetailFormat : Strings.PhotosHintSavedFormat,
+            ImageFormatName),
+        _ => _hintFrame is null
             ? Strings.DocumentHintDetail
-            : string.Format(Strings.DocumentHintSavedFormat, Results.Count > 0 ? Results[0].FileName : "");
+            : string.Format(Strings.DocumentHintSavedFormat, Results.Count > 0 ? Results[0].FileName : ""),
+    };
 
     /// <summary>Whether to look for stickers on the next scan: not in the sticker mode already, and once per run.</summary>
     private bool WantStickersGuess => IsImageFormat && !(Stickers && IsPng) && !_stickersHintUsed;
@@ -325,21 +359,35 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>Whether to look at the content of the next scan (image formats, until the hint was shown once).</summary>
     private bool WantContentGuess => IsImageFormat && !_documentHintUsed;
 
+    /// <summary>
+    /// Whether to look for photos: scanning into a new PDF (not adding to a saved one), before its first
+    /// page, until the hint was shown once.
+    /// </summary>
+    private bool WantPhotosGuess => IsPdf && !_photosHintUsed && !Session.HasPages && Session.TargetPath is null;
+
     private void ShowStickersHint(ScannedFrame? savedFrame, int rotation)
     {
         _stickersHintUsed = true;
-        ShowHint(savedFrame, rotation, stickers: true);
+        ShowHint(savedFrame, rotation, HintKind.Stickers);
     }
 
     private void ShowDocumentHint(ScannedFrame? savedFrame, int rotation)
     {
         _documentHintUsed = true;
-        ShowHint(savedFrame, rotation, stickers: false);
+        ShowHint(savedFrame, rotation, HintKind.Document);
     }
 
-    private void ShowHint(ScannedFrame? savedFrame, int rotation, bool stickers)
+    /// <summary>After a preview, or for the first PDF page just scanned (<paramref name="pageThumb"/>: its card waits).</summary>
+    private void ShowPhotosHint(ScannedFrame? savedFrame, int rotation, BitmapSource? pageThumb)
     {
-        _hintStickers = stickers;
+        _photosHintUsed = true;
+        _hintPageThumb = pageThumb;
+        ShowHint(savedFrame, rotation, HintKind.Photos);
+    }
+
+    private void ShowHint(ScannedFrame? savedFrame, int rotation, HintKind kind)
+    {
+        _hint = kind;
         _hasDocumentHint = true;
         _hintFrame = savedFrame;
         _hintRotation = rotation;
@@ -356,6 +404,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             return;
         _hasDocumentHint = false;
         _hintFrame = null;
+        _hintPageThumb = null;
         OnPropertyChanged(nameof(HasDocumentHint));
         DocumentHintCommand.RaiseCanExecuteChanged();
     }
@@ -367,9 +416,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// </summary>
     private async Task AcceptDocumentHintAsync()
     {
-        if (_hintStickers)
+        if (_hint == HintKind.Stickers)
         {
             await AcceptStickersHintAsync();
+            return;
+        }
+
+        if (_hint == HintKind.Photos)
+        {
+            await AcceptPhotosHintAsync();
             return;
         }
 
@@ -449,6 +504,46 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (saved.Contains(_lastSavedFile))
                 _lastSavedFile = null;
             ClearResults();
+            SaveOptions options = new(RootFolder, DateTime.Now, Format, _settings.JpegQuality, rotation, EffectiveProcessing());
+            await SaveScanAsync(frame, options);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Status = Strings.SaveFailed + " " + e.Message;
+        }
+        finally
+        {
+            EndBusy();
+        }
+    }
+
+    /// <summary>Not now: the first PDF page a photos hint stood for goes on as usual, with its page card.</summary>
+    private void DismissDocumentHint()
+    {
+        BitmapSource? pageThumb = _hint == HintKind.Photos && _hintFrame is not null ? _hintPageThumb : null;
+        HideDocumentHint();
+        if (pageThumb is not null && Session.HasPages)
+            Session.ShowPageCard(1, pageThumb, _settings.AutoContinueSeconds);
+    }
+
+    /// <summary>
+    /// Switches to the image format: after a preview, the preview shows the photo frames (the scan is the
+    /// user's next step); when the first PDF page was already scanned, it is dropped and the same scan is
+    /// saved as pictures, one file per photo.
+    /// </summary>
+    private async Task AcceptPhotosHintAsync()
+    {
+        ScannedFrame? frame = _hintFrame;
+        int rotation = _hintRotation;
+        HideDocumentHint();
+        Session.Clear();
+        Format = _imageFormat;   // redraws the preview with the photo frames
+        if (frame is null)
+            return;
+
+        BeginBusy(Strings.ProcessingBusy);
+        try
+        {
             SaveOptions options = new(RootFolder, DateTime.Now, Format, _settings.JpegQuality, rotation, EffectiveProcessing());
             await SaveScanAsync(frame, options);
         }
@@ -877,13 +972,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
             BeginBusy(Strings.ProcessingBusy);
             int rotation = frame.DeviceRotation ?? Rotation;
             PdfPage? previous = automatic && !Session.HasReplaceTarget ? Session.LastPage : null;
-            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper;
-            (PdfPage? page, PageCheck check, BitmapSource? thumb, BitmapSource? full) = await Task.Run(() =>
+            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, guessPhotos = WantPhotosGuess;
+            (PdfPage? page, PageCheck check, BitmapSource? thumb, BitmapSource? full, bool photos) = await Task.Run(() =>
             {
                 (PdfPage? p, PageCheck c) = PdfPages.Make(frame, rotation, deskew, orient, previous, whitePaper: white);
                 return p is null
-                    ? (p, c, (BitmapSource?)null, (BitmapSource?)null)
-                    : (p, c, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)));
+                    ? (p, c, (BitmapSource?)null, (BitmapSource?)null, false)
+                    : (p, c, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)),
+                        guessPhotos && ScanSaver.LooksLikePhotos(frame, rotation));
             });
 
             _previewFrame = null;
@@ -911,7 +1007,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             PreviewImage = full;
             ClearResults();
             Status = Session.Summary;
-            if (!replaced)
+            if (photos && number == 1 && !replaced)
+                ShowPhotosHint(frame, rotation, thumb);   // its page card (and countdown) waits for the answer
+            else if (!replaced)
                 Session.ShowPageCard(number, thumb!, _settings.AutoContinueSeconds);
         }
         catch (ScannerException e)
@@ -1067,11 +1165,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>Shows the bed and the planned frames; a newer request wins over an older one.</summary>
     private async Task ShowPreviewAsync(ScannedFrame frame, int rotation, PipelineOptions processing, int version)
     {
-        bool guess = WantContentGuess, guessStickers = WantStickersGuess;
-        (BitmapSource image, PreviewResult result) = await Task.Run(() =>
+        bool guess = WantContentGuess, guessStickers = WantStickersGuess, guessPhotos = WantPhotosGuess;
+        (BitmapSource image, PreviewResult result, bool photos) = await Task.Run(() =>
         {
             PreviewResult r = ScanSaver.Preview(frame, rotation, processing, guess, guessStickers);
-            return (LoadBitmap(r.PageBmp), r);
+            return (LoadBitmap(r.PageBmp), r, guessPhotos && ScanSaver.LooksLikePhotos(frame, rotation));
         });
         if (version != _previewVersion || _previewFrame != frame)
             return;
@@ -1086,6 +1184,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ShowDocumentHint(null, rotation);
         else if (result.Stickers && WantStickersGuess)
             ShowStickersHint(null, rotation);
+        else if (photos && WantPhotosGuess)
+            ShowPhotosHint(null, rotation, null);
     }
 
     private async Task ShowResultsAsync(SaveResult result, SaveOptions options)

@@ -402,6 +402,35 @@ public sealed class PipelineTests
     }
 
     [Fact]
+    public void Photos_LookLikePhotos()
+    {
+        Pix bed = Bed();
+        Photo(bed, 2.5, 2.5, 4.0, 3.0, 3.0);
+        Photo(bed, 4.5, 8.0, 5.0, 3.5, -2.0, seed: 2);
+        Assert.True(ContentGuess.LooksLikePhotos(bed));
+    }
+
+    [Fact]
+    public void SheetOnColoredPaper_DoesNotLookLikePhotos()
+    {
+        // A page printed on colored paper is one solid "photo" to the layout, but as large as the sheet.
+        Pix bed = Bed();
+        Photo(bed, 4.25, 5.5, 8.0, 10.5, 0);
+        Assert.Equal(ContentKind.Photos, ContentGuess.Classify(bed));
+        Assert.False(ContentGuess.LooksLikePhotos(bed));
+    }
+
+    [Fact]
+    public void PrintedSheetNextToAPhoto_DoesNotLookLikePhotos()
+    {
+        Pix bed = Bed();
+        Photo(bed, 2.0, 1.8, 3.0, 2.0, 0);
+        TextBlock(bed, 1.0, 4.0, 6.5, 6.0);
+        Assert.False(ContentGuess.LooksLikePhotos(bed));
+        Assert.False(ContentGuess.LooksLikePhotos(Bed()));
+    }
+
+    [Fact]
     public void ColorlessSheetWithFewLines_IsDocument()
     {
         // Handwriting, formulas, a sparse test: few lines that count, but a colorless, lightly covered sheet.
