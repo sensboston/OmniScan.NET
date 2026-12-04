@@ -38,7 +38,7 @@ public sealed record CutFrame(RotatedRect Rect, ItemKind Kind, bool Manual = fal
     /// <summary>A sticker's outline, for the preview to show (the cut itself is decided again on the scan).</summary>
     public IReadOnlyList<(double X, double Y)>? Outline { get; init; }
 
-    /// <summary>A store receipt or a ticket like one: saved under its own name (<c>receipt_005.jpg</c>).</summary>
+    /// <summary>A store receipt or a ticket like one: saved under its own name (<c>rcpt_005.jpg</c>).</summary>
     public bool Receipt { get; init; }
 
     /// <summary>The frame in page-width units, so that it carries over between resolutions (preview → scan).</summary>

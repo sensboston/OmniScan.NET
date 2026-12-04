@@ -281,7 +281,8 @@ public sealed class PipelineTests
 
         SaveResult result = ScanSaver.Save(frame, options);
 
-        Assert.Equal(["receipt_002.jpg", "receipt_003.jpg", "scan_004.jpg"], result.Files.Select(Path.GetFileName).Order());
+        Assert.Equal(["rcpt_002.jpg", "rcpt_003.jpg", "scan_004.jpg"], result.Files.Select(Path.GetFileName).Order());
+        Assert.Equal(result.Files.Select(f => Path.GetFileName(f).StartsWith("rcpt_")), result.Receipts);
     }
 
     [Fact]
@@ -299,7 +300,7 @@ public sealed class PipelineTests
 
         SaveResult result = ScanSaver.Save(frame, save);
 
-        Assert.Equal(["receipt_001.png", "receipt_002.png", "scan_003.png"], result.Files.Select(Path.GetFileName).Order());
+        Assert.Equal(["rcpt_001.png", "rcpt_002.png", "scan_003.png"], result.Files.Select(Path.GetFileName).Order());
     }
 
     [Fact]

@@ -1218,23 +1218,35 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
 
         OnPropertyChanged(nameof(HasResults));
-        if (result.Kind is PageKind.Photo or PageKind.Photos && WantAssist)
+        // Stickers (cut out, with transparency) are kept as they came: no online service for them.
+        // Receipts are read for their fields instead of being looked at as photos.
+        int count = Math.Min(Results.Count, result.Images.Count);
+        int[] receipts = WantReceiptFields ? Enumerable.Range(0, count).Where(result.IsReceipt).ToArray() : [];
+        int[] photos = result.Kind is PageKind.Photo or PageKind.Photos && WantAssist
+            ? Enumerable.Range(0, count).Where(i => result.Images[i].Spp != 4 && !result.IsReceipt(i)).ToArray()
+            : [];
+        int[] asked = [.. receipts, .. photos];
+        if (asked.Length > 0)
         {
-            // Stickers (cut out, with transparency) are kept as they came: no online service for them.
-            int[] photos = Enumerable.Range(0, Math.Min(Results.Count, result.Images.Count)).Where(i => result.Images[i].Spp != 4).ToArray();
-            if (photos.Length > 0)
-                _ = LookAtPhotosAsync(photos.Select(i => Results[i]).ToList(), photos.Select(i => result.Images[i]).ToList());
+            Array.Sort(asked);
+            _ = LookAtPhotosAsync(asked.Select(i => Results[i]).ToList(), asked.Select(i => result.Images[i]).ToList(),
+                asked.Select(result.IsReceipt).ToList(), options.RootFolder, options.Date);
         }
     }
 
     /// <summary>A key is set and at least one use of it for photos is on.</summary>
     private bool WantAssist => _settings.AssistKey is not null && (_settings.AssistOrient || _settings.AssistDescribe);
 
+    /// <summary>Receipts are found and a key is set: their fields are read, for descript.ion and receipts.csv.</summary>
+    private bool WantReceiptFields => _settings.AssistKey is not null && _settings.DetectReceipts;
+
     /// <summary>
     /// After the photos are saved and shown, asks the online service about each one in turn and applies
-    /// the answers as they come: the turn and the caption. A new scan stops what is left.
+    /// the answers as they come: the turn and the caption. A receipt is read instead: its fields make the
+    /// caption and a row of receipts.csv in <paramref name="root"/>. A new scan stops what is left.
     /// </summary>
-    private async Task LookAtPhotosAsync(IReadOnlyList<ResultItem> items, IReadOnlyList<Leptonica.Pix> images)
+    private async Task LookAtPhotosAsync(IReadOnlyList<ResultItem> items, IReadOnlyList<Leptonica.Pix> images,
+        IReadOnlyList<bool> receipts, string root, DateTime scanned)
     {
         _assistRun?.Cancel();
         CancellationTokenSource run = new();
@@ -1251,6 +1263,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 if (items[i].IsDeleted)
                     continue;
                 Leptonica.Pix image = images[i];
+                if (receipts[i])
+                {
+                    ReceiptFields? fields = await Task.Run(() => ReceiptAssist.ReadAsync(client, image, language, run.Token));
+                    if (run.IsCancellationRequested)
+                        return;
+                    if (fields is not null)
+                    {
+                        await items[i].ApplyAssistAsync(null, fields.Caption());
+                        string file = items[i].Path;
+                        if (!await Task.Run(() => ReceiptLog.Append(root, file, fields, scanned)))
+                            Status = Strings.ReceiptsCsvBusy;
+                    }
+
+                    items[i].IsChecking = false;
+                    continue;
+                }
+
                 PhotoReport report = await Task.Run(() => PhotoAssist.LookAsync(client, image, orient, describe, language, run.Token));
                 if (run.IsCancellationRequested)
                     return;

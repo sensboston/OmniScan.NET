@@ -184,13 +184,13 @@ public sealed class ScanOutputTests
     {
         using TempFolder temp = new();
         temp.Touch("scan_001.jpg");
-        temp.Touch("receipt_002.png");
+        temp.Touch("rcpt_002.png");
 
         using FileStream scan = ScanOutput.CreateNext(temp.Path, ".jpg");
         using FileStream receipt = ScanOutput.CreateNext(temp.Path, ".jpg", ScanOutput.ReceiptPrefix);
 
         Assert.Equal("scan_003.jpg", Path.GetFileName(scan.Name));
-        Assert.Equal("receipt_004.jpg", Path.GetFileName(receipt.Name));
+        Assert.Equal("rcpt_004.jpg", Path.GetFileName(receipt.Name));
     }
 
     [Fact]
