@@ -18,12 +18,14 @@ public static class ReceiptAssist
     /// </summary>
     public const int ImageSide = 2000;
 
-    /// <summary>Null when the service could not read it as a receipt.</summary>
-    public static async Task<ReceiptFields?> ReadAsync(AssistClient client, Pix receipt, string? languageCode,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Null when the service could not read it as a receipt. Everything is in the language of the receipt,
+    /// the category too: it is a record of the purchase, not a caption for the user.
+    /// </summary>
+    public static async Task<ReceiptFields?> ReadAsync(AssistClient client, Pix receipt, CancellationToken cancellationToken = default)
     {
         byte[] image = PhotoAssist.Jpeg(PhotoAssist.Shrink(receipt, ImageSide));
-        string prompt = Prompt(PhotoAssist.LanguageName(languageCode));
+        string prompt = Prompt();
         // Some models now and then spend the whole answer thinking and say nothing: asked once more.
         for (int attempt = 0; attempt < 2; attempt++)
         {
@@ -35,7 +37,7 @@ public static class ReceiptAssist
         return null;
     }
 
-    internal static string Prompt(string language) =>
+    internal static string Prompt() =>
         "This is a scanned store receipt or a paid bill. Read it and answer with JSON only, exactly: " +
         "{\"merchant\": \"...\", \"date\": \"YYYY-MM-DD\", \"total\": 0.00, \"tax\": 0.00, \"currency\": \"...\", " +
         "\"payment\": \"...\", \"category\": \"...\"}. " +
@@ -45,8 +47,8 @@ public static class ReceiptAssist
         "currency: the ISO code (USD, EUR, ...), from the receipt or the country of the store. " +
         "payment: how it was paid in one or two words (cash, Visa, Mastercard, debit card, EBT, check); " +
         "several ways joined with \" + \"; never card or account numbers. " +
-        $"category: one or two words in {language} for the kind of spending (groceries, fuel, restaurant, pharmacy, " +
-        "home heating, car repair, ...). " +
+        "category: one or two words for the kind of spending (groceries, fuel, restaurant, pharmacy, " +
+        "home heating, car repair, ...), in the language the receipt is printed in; do not translate. " +
         "Use null for anything not on the receipt. If it is not a receipt or a bill, answer {\"merchant\": null}.";
 
     internal static ReceiptFields? Parse(JsonObject json)

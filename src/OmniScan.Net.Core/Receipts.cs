@@ -32,7 +32,8 @@ public sealed record ReceiptFields(string? Merchant, DateOnly? Date, decimal? To
 }
 
 /// <summary>
-/// <c>receipts.csv</c> in the scans folder: one row per receipt, for a spreadsheet or a budget program.
+/// <c>receipts.csv</c> in the folder of the receipts (the day folder): one row per receipt, for a
+/// spreadsheet or a budget program.
 /// Comma-separated, numbers with a dot, dates as <c>yyyy-MM-dd</c>, UTF-8 with a byte order mark (which
 /// Excel needs to show the letters right). A row that cannot be written because the file is open in
 /// another program is kept and written before the next one.
@@ -44,20 +45,21 @@ public static class ReceiptLog
     internal const string Header = "Date,Merchant,Total,Tax,Currency,Payment,Category,File,Scanned";
 
     private static readonly object Gate = new();
-    private static readonly List<(string Root, string Row)> Pending = [];
+    private static readonly List<(string Folder, string Row)> Pending = [];
 
     /// <summary>
-    /// Adds a row for <paramref name="file"/> (a path under <paramref name="root"/>, written relative to it).
-    /// Returns false when the file is busy: the row then waits for the next call.
+    /// Adds a row for the receipt <paramref name="file"/> to the list in its folder. Returns false when
+    /// that list is busy: the row then waits for the next receipt saved into the same folder.
     /// </summary>
-    public static bool Append(string root, string file, ReceiptFields fields, DateTime scanned)
+    public static bool Append(string file, ReceiptFields fields, DateTime scanned)
     {
-        string row = Row(root, file, fields, scanned);
+        string folder = Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".";
+        string row = Row(file, fields, scanned);
         lock (Gate)
         {
-            Pending.Add((root, row));
-            string path = Path.Combine(root, FileName);
-            List<string> rows = Pending.Where(p => string.Equals(p.Root, root, StringComparison.OrdinalIgnoreCase)).Select(p => p.Row).ToList();
+            Pending.Add((folder, row));
+            string path = Path.Combine(folder, FileName);
+            List<string> rows = Pending.Where(p => string.Equals(p.Folder, folder, StringComparison.OrdinalIgnoreCase)).Select(p => p.Row).ToList();
             try
             {
                 bool created = !File.Exists(path) || new FileInfo(path).Length == 0;
@@ -73,14 +75,13 @@ public static class ReceiptLog
                 return false;
             }
 
-            Pending.RemoveAll(p => string.Equals(p.Root, root, StringComparison.OrdinalIgnoreCase));
+            Pending.RemoveAll(p => string.Equals(p.Folder, folder, StringComparison.OrdinalIgnoreCase));
             return true;
         }
     }
 
-    internal static string Row(string root, string file, ReceiptFields f, DateTime scanned)
+    internal static string Row(string file, ReceiptFields f, DateTime scanned)
     {
-        string relative = Path.GetRelativePath(root, file);
         return string.Join(",",
             f.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
             Field(f.Merchant),
@@ -89,7 +90,7 @@ public static class ReceiptLog
             Field(f.Currency),
             Field(f.Payment),
             Field(f.Category),
-            Field(relative),
+            Field(Path.GetFileName(file)),
             scanned.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
     }
 

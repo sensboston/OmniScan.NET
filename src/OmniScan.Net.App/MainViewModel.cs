@@ -1230,7 +1230,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             Array.Sort(asked);
             _ = LookAtPhotosAsync(asked.Select(i => Results[i]).ToList(), asked.Select(i => result.Images[i]).ToList(),
-                asked.Select(result.IsReceipt).ToList(), options.RootFolder, options.Date);
+                asked.Select(result.IsReceipt).ToList(), options.Date);
         }
     }
 
@@ -1243,10 +1243,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>
     /// After the photos are saved and shown, asks the online service about each one in turn and applies
     /// the answers as they come: the turn and the caption. A receipt is read instead: its fields make the
-    /// caption and a row of receipts.csv in <paramref name="root"/>. A new scan stops what is left.
+    /// caption and a row of receipts.csv next to it. A new scan stops what is left.
     /// </summary>
     private async Task LookAtPhotosAsync(IReadOnlyList<ResultItem> items, IReadOnlyList<Leptonica.Pix> images,
-        IReadOnlyList<bool> receipts, string root, DateTime scanned)
+        IReadOnlyList<bool> receipts, DateTime scanned)
     {
         _assistRun?.Cancel();
         CancellationTokenSource run = new();
@@ -1265,14 +1265,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 Leptonica.Pix image = images[i];
                 if (receipts[i])
                 {
-                    ReceiptFields? fields = await Task.Run(() => ReceiptAssist.ReadAsync(client, image, language, run.Token));
+                    ReceiptFields? fields = await Task.Run(() => ReceiptAssist.ReadAsync(client, image, run.Token));
                     if (run.IsCancellationRequested)
                         return;
                     if (fields is not null)
                     {
                         await items[i].ApplyAssistAsync(null, fields.Caption());
                         string file = items[i].Path;
-                        if (!await Task.Run(() => ReceiptLog.Append(root, file, fields, scanned)))
+                        if (!await Task.Run(() => ReceiptLog.Append(file, fields, scanned)))
                             Status = Strings.ReceiptsCsvBusy;
                     }
 

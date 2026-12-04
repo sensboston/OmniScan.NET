@@ -134,12 +134,12 @@ an ID card on a letter); this holds with the setting off too, and the receipts a
 one file each. With the setting on they are saved under their own name. Frames adjusted on the preview
 are checked again on the full scan: the small print of a crumpled receipt does not read at 75 dpi.
 With a key for an online service each receipt is also read: the store, date, total, tax, currency, how it
-was paid (never a card number) and a category in the UI language. The line
+was paid (never a card number) and a category, all in the language of the receipt (not translated). The line
 `Market Basket, 2026-12-03, 17.78 USD (groceries)` goes to descript.ion (and into a JPEG's comment), and
-a row to `receipts.csv` in the root scans folder, one file for all days, with the path of the receipt
-relative to the root: comma-separated, numbers with a dot, ISO dates, UTF-8 with a byte order mark for
-Excel. When the file is open in another program (Excel locks it), the row waits in memory and is
-written before the next receipt's. No other setting: receipts found and a key entered is enough.
+a row to `receipts.csv` next to the receipts, in the day folder, with the receipt's file name:
+comma-separated, numbers with a dot, ISO dates, UTF-8 with a byte order mark for Excel. When the file is
+open in another program (Excel locks it), the row waits in memory and is written before the next
+receipt's saved into the same folder. No other setting: receipts found and a key entered is enough.
 
 The pipeline always runs on the machine where the user sits (the client), including for
 remote scanners: the server only acquires and returns the raw frame (lossless).

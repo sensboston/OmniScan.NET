@@ -22,15 +22,14 @@ public sealed class ReceiptsTests
     }
 
     [Fact]
-    public void Log_StartsWithHeader_AndAddsRows_PathsRelativeToTheRoot()
+    public void Log_InTheFolderOfTheReceipts_StartsWithHeader_AndAddsRows()
     {
         ReceiptLog.ClearPending();
         using TempFolder temp = new();
-        string day = Path.Combine(temp.Path, "2026-12-04");
         DateTime scanned = new(2026, 12, 4, 15, 20, 0);
 
-        Assert.True(ReceiptLog.Append(temp.Path, Path.Combine(day, "rcpt_008.jpg"), MarketBasket, scanned));
-        Assert.True(ReceiptLog.Append(temp.Path, Path.Combine(day, "rcpt_009.jpg"),
+        Assert.True(ReceiptLog.Append(Path.Combine(temp.Path, "rcpt_008.jpg"), MarketBasket, scanned));
+        Assert.True(ReceiptLog.Append(Path.Combine(temp.Path, "rcpt_009.jpg"),
             new ReceiptFields("Fireman's Fuel, Inc.", new DateOnly(2026, 12, 4), 703.5m, 0m, "USD", null, "home \"heating\""), scanned));
 
         byte[] data = File.ReadAllBytes(Path.Combine(temp.Path, ReceiptLog.FileName));
@@ -39,8 +38,8 @@ public sealed class ReceiptsTests
         Assert.Equal(
         [
             ReceiptLog.Header,
-            @"2026-12-03,Market Basket,17.78,,USD,Visa,groceries,2026-12-04\rcpt_008.jpg,2026-12-04 15:20",
-            @"2026-12-04,""Fireman's Fuel, Inc."",703.50,0.00,USD,,""home """"heating"""""",2026-12-04\rcpt_009.jpg,2026-12-04 15:20",
+            "2026-12-03,Market Basket,17.78,,USD,Visa,groceries,rcpt_008.jpg,2026-12-04 15:20",
+            @"2026-12-04,""Fireman's Fuel, Inc."",703.50,0.00,USD,,""home """"heating"""""",rcpt_009.jpg,2026-12-04 15:20",
             "",
         ], lines);
     }
@@ -52,11 +51,11 @@ public sealed class ReceiptsTests
         using TempFolder temp = new();
         string path = Path.Combine(temp.Path, ReceiptLog.FileName);
         DateTime scanned = new(2026, 12, 4, 15, 20, 0);
-        ReceiptLog.Append(temp.Path, Path.Combine(temp.Path, "rcpt_001.jpg"), MarketBasket, scanned);
+        ReceiptLog.Append(Path.Combine(temp.Path, "rcpt_001.jpg"), MarketBasket, scanned);
 
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-            Assert.False(ReceiptLog.Append(temp.Path, Path.Combine(temp.Path, "rcpt_002.jpg"), MarketBasket, scanned));
-        Assert.True(ReceiptLog.Append(temp.Path, Path.Combine(temp.Path, "rcpt_003.jpg"), MarketBasket, scanned));
+            Assert.False(ReceiptLog.Append(Path.Combine(temp.Path, "rcpt_002.jpg"), MarketBasket, scanned));
+        Assert.True(ReceiptLog.Append(Path.Combine(temp.Path, "rcpt_003.jpg"), MarketBasket, scanned));
 
         string text = File.ReadAllText(path);
         Assert.Equal(1, Count(text, ReceiptLog.Header));
