@@ -182,6 +182,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     [
         new(OutputFormat.Jpeg, "JPEG"),
         new(OutputFormat.Png, "PNG"),
+        new(OutputFormat.Tiff, "TIFF"),
         new(OutputFormat.Pdf, "PDF"),
     ];
 

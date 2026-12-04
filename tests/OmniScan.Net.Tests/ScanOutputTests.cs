@@ -69,7 +69,7 @@ public sealed class ScanOutputTests
     }
 
     [Theory]
-    [InlineData("scan_007.tif")]
+    [InlineData("scan_007.bmp")]
     [InlineData("scan_007.jpg.bak")]
     public void CreateNext_OtherFilesDoNotCount(string foreign)
     {

@@ -53,6 +53,10 @@ public static class FrameCodec
             case OutputFormat.Pdf:
                 return Pdf(pix, dpi, jpegQuality, title);
 
+            case OutputFormat.Tiff:
+                // Lossless: LZW, and G4 for black & white, which is far smaller there.
+                return Pix.WriteMemTiff(pix, pix.Depth == 1 ? L.IFF_TIFF_G4 : L.IFF_TIFF_LZW);
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(format));
         }
