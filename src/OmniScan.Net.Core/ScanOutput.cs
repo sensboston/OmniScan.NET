@@ -11,10 +11,10 @@ public static class ScanOutput
 {
     public const string DefaultPrefix = "scan";
 
-    /// <summary>Names of cut-out store receipts (<c>receipt_004.jpg</c>).</summary>
-    public const string ReceiptPrefix = "receipt";
+    /// <summary>Names of cut-out store receipts (<c>rcpt_004.jpg</c>).</summary>
+    public const string ReceiptPrefix = "rcpt";
 
-    /// <summary>Prefixes that share one numbering: <c>scan_003.jpg</c>, then <c>receipt_004.jpg</c>.</summary>
+    /// <summary>Prefixes that share one numbering: <c>scan_003.jpg</c>, then <c>rcpt_004.jpg</c>.</summary>
     private static readonly string[] SharedPrefixes = [DefaultPrefix, ReceiptPrefix];
 
     public static string DayFolder(string root, DateTime date) =>
@@ -24,7 +24,7 @@ public static class ScanOutput
     /// Creates the folder if needed and opens a new file named <c>{prefix}_{NNN}{extension}</c>.
     /// Numbering runs through all output formats: <c>scan_003.jpg</c> is followed by <c>scan_004.pdf</c>,
     /// so one number is one scan and sorting by name follows the order of scanning. Scans and receipts
-    /// share it too (<c>scan_004.jpg</c>, <c>receipt_005.jpg</c>); any other prefix counts on its own.
+    /// share it too (<c>scan_004.jpg</c>, <c>rcpt_005.jpg</c>); any other prefix counts on its own.
     /// Creation is atomic: a name taken meanwhile by another writer is skipped, nothing is overwritten.
     /// The caller owns the returned stream; its <see cref="FileStream.Name"/> is the full path.
     /// </summary>

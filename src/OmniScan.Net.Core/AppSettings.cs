@@ -29,7 +29,7 @@ public sealed class AppSettings
     /// <summary>Straighten: deskew, and turn upright by the text when that is certain.</summary>
     public bool Deskew { get; set; } = true;
 
-    /// <summary>Store receipts on the glass are saved under their own name (<c>receipt_005.jpg</c>).</summary>
+    /// <summary>Store receipts on the glass are saved under their own name (<c>rcpt_005.jpg</c>).</summary>
     public bool DetectReceipts { get; set; }
 
     /// <summary>Seconds before the next PDF page is scanned by itself; 0 turns it off.</summary>

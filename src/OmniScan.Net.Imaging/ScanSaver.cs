@@ -32,8 +32,14 @@ public sealed record PreviewResult(byte[] PageBmp, IReadOnlyList<CutFrame> Frame
 /// The files written for one scan, the images they were encoded from (kept for lossless
 /// re-saving after a manual rotation) and a small preview of the result.
 /// </summary>
+/// <param name="Receipts">Which of the files are store receipts (empty: none).</param>
 public sealed record SaveResult(PageKind Kind, IReadOnlyList<string> Files, IReadOnlyList<Pix> Images, byte[] PreviewBmp,
-    ContentKind Content = ContentKind.Unknown, bool Stickers = false);
+    ContentKind Content = ContentKind.Unknown, bool Stickers = false)
+{
+    public IReadOnlyList<bool> Receipts { get; init; } = [];
+
+    public bool IsReceipt(int index) => index < Receipts.Count && Receipts[index];
+}
 
 /// <summary>Turns an acquired frame into saved files: rotate, process, encode, write to the day folder.</summary>
 public static class ScanSaver
@@ -61,6 +67,7 @@ public static class ScanSaver
         string folder = ScanOutput.DayFolder(options.RootFolder, options.Date);
         string extension = OutputFormats.Extension(options.Format);
         List<string> files = [];
+        List<bool> receipts = [];
         for (int i = 0; i < processed.Images.Count; i++)
         {
             Pix image = processed.Images[i];
@@ -69,6 +76,7 @@ public static class ScanSaver
             using FileStream file = ScanOutput.CreateNext(folder, extension, receipt ? ScanOutput.ReceiptPrefix : ScanOutput.DefaultPrefix);
             file.Write(data);
             files.Add(file.Name);
+            receipts.Add(receipt);
         }
 
         // One result: show it. Several photos: show the bed with what was cut out.
@@ -77,7 +85,7 @@ public static class ScanSaver
             : PreviewWithOutlines(page, processed.Outlines);
         ContentKind content = options.GuessContent ? ContentGuess.Classify(page) : ContentKind.Unknown;
         bool stickers = options.GuessStickers && content != ContentKind.Document && ScanPipeline.LooksLikeStickers(page);
-        return new SaveResult(processed.Kind, files, processed.Images, preview, content, stickers);
+        return new SaveResult(processed.Kind, files, processed.Images, preview, content, stickers) { Receipts = receipts };
     }
 
     /// <summary>
