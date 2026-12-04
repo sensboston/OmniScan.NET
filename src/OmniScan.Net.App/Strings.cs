@@ -120,6 +120,8 @@ public static class Strings
     public static string AssistClearKey => T();
     public static string ServerNoScanner => T();
     public static string CheckUpdates => T();
+    public static string DetectReceipts => T();
+    public static string DetectReceiptsHint => T();
     public static string UpdateAvailableFormat => T();
     public static string UpdateDownloadingFormat => T();
     public static string UpdateFailed => T();

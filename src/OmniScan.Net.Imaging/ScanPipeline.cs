@@ -13,8 +13,9 @@ namespace OmniScan.Net.Imaging;
 /// <param name="WhitePaper">
 /// Sheets and pages printed on colored paper get a white background (photos and stickers keep their colors).
 /// </param>
+/// <param name="Receipts">Slips full of text lines are marked as store receipts (<see cref="CutFrame.Receipt"/>).</param>
 public sealed record PipelineOptions(bool AutoCrop, bool SplitPhotos, bool Deskew, bool AutoOrient, bool Stickers = false,
-    bool WhitePaper = false)
+    bool WhitePaper = false, bool Receipts = false)
 {
     public static readonly PipelineOptions None = new(false, false, false, false);
     public static readonly PipelineOptions All = new(true, true, true, true);
@@ -36,6 +37,9 @@ public sealed record CutFrame(RotatedRect Rect, ItemKind Kind, bool Manual = fal
 {
     /// <summary>A sticker's outline, for the preview to show (the cut itself is decided again on the scan).</summary>
     public IReadOnlyList<(double X, double Y)>? Outline { get; init; }
+
+    /// <summary>A store receipt or a ticket like one: saved under its own name (<c>receipt_005.jpg</c>).</summary>
+    public bool Receipt { get; init; }
 
     /// <summary>The frame in page-width units, so that it carries over between resolutions (preview → scan).</summary>
     public CutFrame Normalize(int pageWidth) => Scale(1.0 / pageWidth);
@@ -90,14 +94,14 @@ public static class ScanPipeline
 
         // Several things on the glass: one frame each.
         if (items.Count > 1 && options.SplitPhotos)
-            return OrderForReading(items).Select(i => FrameOf(i, page, dpi)).ToList();
+            return OrderForReading(items).Select(i => FrameOf(i, page, dpi, options.Receipts)).ToList();
 
         if (!options.AutoCrop)
             return [];
 
         // A single photo or card, or a document (possibly several things kept together on purpose).
         if (items.Count == 1)
-            return [FrameOf(items[0], page, dpi)];
+            return [FrameOf(items[0], page, dpi, options.Receipts)];
         PixelBox all = items.Select(i => i.Box).Aggregate((a, b) => a.Union(b));
         return [SheetFrame(all, page, dpi)];
     }
@@ -176,7 +180,7 @@ public static class ScanPipeline
         int found = 0;
         foreach (BedItem item in items.Where(i => i.Kind == ItemKind.Photo))
         {
-            CutFrame frame = FrameOf(item, page, dpi);
+            CutFrame frame = FrameOf(item, page, dpi, receipts: false);
             if (TryCutout(page, frame.Rect.Shrink(-Cutout.SearchMargin * dpi), (int)(Cutout.SearchMargin * dpi), frame, options) is not null
                 && ++found >= 2)
                 return true;
@@ -221,10 +225,52 @@ public static class ScanPipeline
         return result;
     }
 
-    private static CutFrame FrameOf(BedItem item, Pix page, int dpi) =>
+    private static CutFrame FrameOf(BedItem item, Pix page, int dpi, bool receipts) =>
         item.Kind == ItemKind.Photo
             ? new CutFrame(item.Bounds.Shrink(PhotoTrim * dpi), ItemKind.Photo)
-            : SheetFrame(item.Box, page, dpi);
+            : SheetFrame(item.Box, page, dpi) with { Receipt = receipts && IsReceipt(item, page, dpi) };
+
+    /// <summary>
+    /// Frames adjusted on the preview: which of them are receipts is decided on the full scan (the small
+    /// print of a crumpled receipt does not read at the preview's resolution). A frame is a receipt when
+    /// it covers mostly a receipt found there.
+    /// </summary>
+    public static IReadOnlyList<CutFrame> MarkReceipts(Pix page, IReadOnlyList<CutFrame> frames, PipelineOptions options)
+    {
+        if (!options.Receipts || frames.All(f => f.Kind != ItemKind.Document))
+            return frames;
+        List<PixelBox> receipts = Plan(page, options).Where(f => f.Receipt).Select(f => BoxOf(f.Rect)).ToList();
+        return frames.Select(f => f with
+        {
+            Receipt = f.Kind == ItemKind.Document && receipts.Any(r => MostlyCovers(BoxOf(f.Rect), r)),
+        }).ToList();
+    }
+
+    private static PixelBox BoxOf(RotatedRect r)
+    {
+        (double X, double Y)[] c = r.Corners();
+        int x0 = (int)c.Min(p => p.X), y0 = (int)c.Min(p => p.Y);
+        return new PixelBox(x0, y0, (int)c.Max(p => p.X) - x0, (int)c.Max(p => p.Y) - y0);
+    }
+
+    /// <summary>The frame holds at least half of the receipt, and the receipt fills at least half of the frame.</summary>
+    private static bool MostlyCovers(PixelBox frame, PixelBox receipt)
+    {
+        long w = Math.Min(frame.Right, receipt.Right) - Math.Max(frame.X, receipt.X);
+        long h = Math.Min(frame.Bottom, receipt.Bottom) - Math.Max(frame.Y, receipt.Y);
+        if (w <= 0 || h <= 0)
+            return false;
+        long common = w * h;
+        return common * 2 >= (long)receipt.Width * receipt.Height && common * 2 >= (long)frame.Width * frame.Height;
+    }
+
+    /// <summary>
+    /// A store receipt: a slip of paper (<see cref="BedLayout.IsSlip"/>) full of lines of text. A business
+    /// card is a solid picture to the layout, a page is wider, a note or a label has few lines.
+    /// </summary>
+    public static bool IsReceipt(BedItem item, Pix page, int dpi) =>
+        item.Kind == ItemKind.Document && BedLayout.IsSlip(item.Parts, dpi)
+        && ContentGuess.CountTextLines(page, item.Box) >= ContentGuess.MinTextLines;
 
     private static CutFrame SheetFrame(PixelBox box, Pix page, int dpi)
     {

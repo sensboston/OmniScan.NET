@@ -85,6 +85,8 @@
   "AssistClearKey": "Obriši ključ",
   "ServerNoScanner": "Na ovo računalo nije priključen nijedan skener, pa nema što dijeliti.",
   "CheckUpdates": "Automatski provjeravaj ažuriranja",
+  "DetectReceipts": "Prepoznaj račune",
+  "DetectReceiptsHint": "Računi na staklu spremaju se jedan po jedan kao receipt_001, receipt_002… Numeracija je zajednička sa skenovima.",
   "UpdateAvailableFormat": "Izašao je OmniScan {0} (imate {1}).\n\nPreuzeti i instalirati sada? OmniScan će se zatim ponovno pokrenuti.",
   "UpdateDownloadingFormat": "Preuzimanje ažuriranja… {0} %",
   "UpdateFailed": "Ažuriranje nije moguće instalirati:",

@@ -85,6 +85,8 @@
   "AssistClearKey": "Clear the key",
   "ServerNoScanner": "No scanner is attached to this computer, so there is nothing to share.",
   "CheckUpdates": "Check for updates automatically",
+  "DetectReceipts": "Detect store receipts",
+  "DetectReceiptsHint": "Receipts on the glass are saved one by one as receipt_001, receipt_002… The numbers run on with the scans.",
   "UpdateAvailableFormat": "OmniScan {0} is out (this one is {1}).\n\nDownload and install it now? OmniScan restarts after that.",
   "UpdateDownloadingFormat": "Downloading the update… {0}%",
   "UpdateFailed": "The update could not be installed:",

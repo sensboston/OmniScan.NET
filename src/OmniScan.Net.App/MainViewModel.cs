@@ -945,7 +945,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>The processing switches as they apply to the chosen format: a PDF is never split or cropped.</summary>
     private PipelineOptions EffectiveProcessing() =>
         IsPdf ? new PipelineOptions(false, false, Deskew, Deskew, WhitePaper: WhitePaper && CanWhitePaper)
-        : new PipelineOptions(AutoCrop, SplitPhotos, Deskew, Deskew, Stickers: Stickers && IsPng, WhitePaper: WhitePaper && CanWhitePaper);
+        : new PipelineOptions(AutoCrop, SplitPhotos, Deskew, Deskew, Stickers: Stickers && IsPng, WhitePaper: WhitePaper && CanWhitePaper,
+            Receipts: _settings.DetectReceipts);
 
     /// <summary>
     /// Scans one PDF page (or the replacement of a page). An automatic scan that finds the same sheet as

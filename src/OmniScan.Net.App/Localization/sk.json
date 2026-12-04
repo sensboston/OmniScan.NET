@@ -85,6 +85,8 @@
   "AssistClearKey": "Vymazať kľúč",
   "ServerNoScanner": "K tomuto počítaču nie je pripojený žiadny skener, nie je čo zdieľať.",
   "CheckUpdates": "Automaticky hľadať aktualizácie",
+  "DetectReceipts": "Rozpoznávať bločky",
+  "DetectReceiptsHint": "Bločky na skle sa ukladajú jednotlivo ako receipt_001, receipt_002… Číslovanie je spoločné so skenmi.",
   "UpdateAvailableFormat": "Vyšiel OmniScan {0} (máte {1}).\n\nStiahnuť a nainštalovať teraz? OmniScan sa potom reštartuje.",
   "UpdateDownloadingFormat": "Sťahovanie aktualizácie… {0} %",
   "UpdateFailed": "Aktualizáciu sa nepodarilo nainštalovať:",

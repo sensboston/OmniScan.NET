@@ -180,6 +180,20 @@ public sealed class ScanOutputTests
     }
 
     [Fact]
+    public void CreateNext_ScansAndReceiptsShareNumbers()
+    {
+        using TempFolder temp = new();
+        temp.Touch("scan_001.jpg");
+        temp.Touch("receipt_002.png");
+
+        using FileStream scan = ScanOutput.CreateNext(temp.Path, ".jpg");
+        using FileStream receipt = ScanOutput.CreateNext(temp.Path, ".jpg", ScanOutput.ReceiptPrefix);
+
+        Assert.Equal("scan_003.jpg", Path.GetFileName(scan.Name));
+        Assert.Equal("receipt_004.jpg", Path.GetFileName(receipt.Name));
+    }
+
+    [Fact]
     public void CreateNext_CustomPrefix()
     {
         using TempFolder temp = new();

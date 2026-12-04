@@ -86,6 +86,7 @@ public sealed class SettingsStore
         Key(b, "SeparatePhotos", s.SplitPhotos);
         Key(b, "CropMargins", s.AutoCrop);
         Key(b, "Straighten", s.Deskew);
+        Key(b, "DetectReceipts", s.DetectReceipts);
         Section(b, "Pdf");
         Key(b, "AutoContinueSeconds", s.AutoContinueSeconds);
         Section(b, "App");
@@ -195,6 +196,7 @@ public sealed class SettingsStore
                 case ("processing", "separatephotos"): s.SplitPhotos = Bool(value, s.SplitPhotos); break;
                 case ("processing", "cropmargins"): s.AutoCrop = Bool(value, s.AutoCrop); break;
                 case ("processing", "straighten"): s.Deskew = Bool(value, s.Deskew); break;
+                case ("processing", "detectreceipts"): s.DetectReceipts = Bool(value, s.DetectReceipts); break;
                 case ("pdf", "autocontinueseconds"): s.AutoContinueSeconds = Int(value, s.AutoContinueSeconds); break;
                 case ("app", "language"): s.Language = value.Length == 0 ? null : value; break;
                 case ("app", "theme"): s.Theme = Enum<UiTheme>(value, s.Theme); break;

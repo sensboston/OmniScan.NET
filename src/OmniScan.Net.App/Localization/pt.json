@@ -85,6 +85,8 @@
   "AssistClearKey": "Apagar a chave",
   "ServerNoScanner": "Não há nenhum scanner ligado a este computador, por isso não há nada para partilhar.",
   "CheckUpdates": "Procurar atualizações automaticamente",
+  "DetectReceipts": "Detetar talões de compra",
+  "DetectReceiptsHint": "Os talões no vidro são guardados um a um como receipt_001, receipt_002… A numeração é comum com as digitalizações.",
   "UpdateAvailableFormat": "Saiu o OmniScan {0} (tem a {1}).\n\nTransferir e instalar agora? O OmniScan reinicia depois disso.",
   "UpdateDownloadingFormat": "A transferir a atualização… {0}%",
   "UpdateFailed": "Não foi possível instalar a atualização:",

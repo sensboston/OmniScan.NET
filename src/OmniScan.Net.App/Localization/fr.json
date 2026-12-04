@@ -85,6 +85,8 @@
   "AssistClearKey": "Effacer la clé",
   "ServerNoScanner": "Aucun scanner n'est branché sur cet ordinateur : il n'y a rien à partager.",
   "CheckUpdates": "Rechercher automatiquement les mises à jour",
+  "DetectReceipts": "Détecter les tickets de caisse",
+  "DetectReceiptsHint": "Les tickets posés sur la vitre sont enregistrés un par un sous receipt_001, receipt_002… La numérotation est commune avec les numérisations.",
   "UpdateAvailableFormat": "OmniScan {0} est disponible (vous avez la {1}).\n\nLa télécharger et l'installer maintenant ? OmniScan redémarrera ensuite.",
   "UpdateDownloadingFormat": "Téléchargement de la mise à jour… {0} %",
   "UpdateFailed": "La mise à jour n'a pas pu être installée :",

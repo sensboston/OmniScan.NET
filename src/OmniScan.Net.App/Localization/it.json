@@ -85,6 +85,8 @@
   "AssistClearKey": "Cancella la chiave",
   "ServerNoScanner": "A questo computer non è collegato alcuno scanner: non c'è nulla da condividere.",
   "CheckUpdates": "Controlla automaticamente gli aggiornamenti",
+  "DetectReceipts": "Riconosci gli scontrini",
+  "DetectReceiptsHint": "Gli scontrini sul vetro vengono salvati uno per uno come receipt_001, receipt_002… La numerazione è comune con le scansioni.",
   "UpdateAvailableFormat": "È uscito OmniScan {0} (questa è la {1}).\n\nScaricarlo e installarlo ora? OmniScan si riavvierà.",
   "UpdateDownloadingFormat": "Download dell'aggiornamento… {0}%",
   "UpdateFailed": "Impossibile installare l'aggiornamento:",

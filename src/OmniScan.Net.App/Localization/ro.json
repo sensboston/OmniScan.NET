@@ -85,6 +85,8 @@
   "AssistClearKey": "Șterge cheia",
   "ServerNoScanner": "La acest computer nu este conectat niciun scaner, deci nu există nimic de partajat.",
   "CheckUpdates": "Caută automat actualizări",
+  "DetectReceipts": "Recunoaște bonurile",
+  "DetectReceiptsHint": "Bonurile de pe geam sunt salvate unul câte unul ca receipt_001, receipt_002… Numerotarea este comună cu scanările.",
   "UpdateAvailableFormat": "A apărut OmniScan {0} (aveți {1}).\n\nO descărcați și o instalați acum? OmniScan va reporni apoi.",
   "UpdateDownloadingFormat": "Se descarcă actualizarea… {0}%",
   "UpdateFailed": "Actualizarea nu a putut fi instalată:",

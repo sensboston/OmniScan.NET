@@ -85,6 +85,8 @@
   "AssistClearKey": "Schlüssel löschen",
   "ServerNoScanner": "An diesen Computer ist kein Scanner angeschlossen, es gibt nichts freizugeben.",
   "CheckUpdates": "Automatisch nach Updates suchen",
+  "DetectReceipts": "Kassenbons erkennen",
+  "DetectReceiptsHint": "Kassenbons auf dem Glas werden einzeln als receipt_001, receipt_002… gespeichert. Die Nummerierung läuft mit den Scans weiter.",
   "UpdateAvailableFormat": "OmniScan {0} ist erschienen (diese Version ist {1}).\n\nJetzt herunterladen und installieren? OmniScan startet danach neu.",
   "UpdateDownloadingFormat": "Update wird heruntergeladen… {0}%",
   "UpdateFailed": "Das Update konnte nicht installiert werden:",

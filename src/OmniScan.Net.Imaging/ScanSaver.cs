@@ -54,17 +54,19 @@ public static class ScanSaver
             return new SaveResult(PageKind.Empty, [], [], FrameCodec.PreviewBmp(page, PreviewMaxSide));
 
         IReadOnlyList<CutFrame> frames = options.Frames is { } manual
-            ? manual.Select(f => f.Denormalize(page.Width)).ToList()
+            ? ScanPipeline.MarkReceipts(page, manual.Select(f => f.Denormalize(page.Width)).ToList(), options.Processing)
             : ScanPipeline.Plan(page, options.Processing);
         PipelineResult processed = ScanPipeline.Cut(page, frames, options.Processing);
 
         string folder = ScanOutput.DayFolder(options.RootFolder, options.Date);
         string extension = OutputFormats.Extension(options.Format);
         List<string> files = [];
-        foreach (Pix image in processed.Images)
+        for (int i = 0; i < processed.Images.Count; i++)
         {
+            Pix image = processed.Images[i];
             byte[] data = FrameCodec.Encode(image, options.Format, options.JpegQuality);
-            using FileStream file = ScanOutput.CreateNext(folder, extension);
+            bool receipt = i < processed.Frames.Count && processed.Frames[i].Receipt;
+            using FileStream file = ScanOutput.CreateNext(folder, extension, receipt ? ScanOutput.ReceiptPrefix : ScanOutput.DefaultPrefix);
             file.Write(data);
             files.Add(file.Name);
         }

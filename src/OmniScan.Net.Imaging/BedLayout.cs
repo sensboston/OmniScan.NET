@@ -23,6 +23,7 @@ public sealed record BedItem(ItemKind Kind, RotatedRect Bounds, PixelBox Box, IR
 ///   (a test with room for the answers: the white sheet's own edges do not show on a white lid);
 /// - a photo with no other content within <see cref="ItemGap"/> is an item of its own,
 ///   while a photo next to text (an ID card, a letter with a picture) belongs to that sheet;
+///   not to a slip (<see cref="IsSlip"/>): receipts and business cards are laid out close together;
 /// - two photos are never merged with each other, however close.
 /// </summary>
 public static class BedLayout
@@ -38,6 +39,29 @@ public static class BedLayout
     /// other slips are narrower, and slips side by side do not share a column.
     /// </summary>
     public const double PageWidth = 5.0;
+
+    /// <summary>
+    /// Inches: a slip is a strip of text this wide (a store receipt on 57 or 80 mm paper, a delivery
+    /// ticket) and at least <see cref="MinSlipLength"/> long.
+    /// </summary>
+    public const double MinSlipWidth = 1.2, MaxSlipWidth = 4.5;
+
+    /// <summary>Inches: a short receipt (a coffee) is about 4 long; a caption under a photo is a line or two.</summary>
+    public const double MinSlipLength = 3.0;
+
+    /// <summary>
+    /// Whether the parts of a sheet make a slip of paper rather than a page: measured along the turn of
+    /// its largest part, so a receipt lying at an angle is as narrow as a straight one.
+    /// </summary>
+    public static bool IsSlip(IReadOnlyList<BedObject> parts, int dpi)
+    {
+        if (parts.Count == 0)
+            return false;
+        BedObject main = parts.MaxBy(p => p.Share)!;
+        (double u0, double u1, double v0, double v1) = Extent(main.Bounds, parts.SelectMany(p => p.Bounds.Corners()).ToArray());
+        double narrow = Math.Min(u1 - u0, v1 - v0), length = Math.Max(u1 - u0, v1 - v0);
+        return narrow >= MinSlipWidth * dpi && narrow <= MaxSlipWidth * dpi && length >= MinSlipLength * dpi;
+    }
 
     public static IReadOnlyList<BedItem> Group(BedAnalysis bed)
     {
@@ -95,9 +119,11 @@ public static class BedLayout
                 clusters.Remove(piece);
             }
 
-            // A speck of dust next to a photo must not turn the photo into a "sheet".
+            // A speck of dust next to a photo must not turn the photo into a "sheet"; nor a receipt
+            // that a business card lies next to.
             List<Cluster> sheets = clusters
-                .Where(c => !c.IsPhoto && c.Parts.Sum(p => p.Share) >= MinSheetShare && c.GapTo(photo) < gap)
+                .Where(c => !c.IsPhoto && c.Parts.Sum(p => p.Share) >= MinSheetShare && c.GapTo(photo) < gap
+                            && !IsSlip(c.Parts, bed.Dpi))
                 .ToList();
             if (sheets.Count == 0)
             {
