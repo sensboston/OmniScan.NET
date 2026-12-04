@@ -34,6 +34,10 @@ File names are never changed.
 Descriptions are written in the language of the program and never contain numbers of accounts, cards
 or documents, addresses, phone numbers or dates of birth: they end up in plain text next to the file.
 
+Store receipts are the exception. With **Detect store receipts** on (**Settings → Scanning**), each
+receipt is read for its store, date, total, tax, payment and a category, all in the language of the
+receipt; the line and a row of `receipts.csv` next to the receipt keep the total, never a card number.
+
 ## What is sent, and what is not
 
 | Use | What leaves your computer |
@@ -41,6 +45,7 @@ or documents, addresses, phone numbers or dates of birth: they end up in plain t
 | Turning a photo upright | 4 small copies of the photo (384 pixels on the long side), turned 4 ways; when the answer is "turn it", a second time in another order, to confirm |
 | Describing a photo | one small copy (384 pixels), in the same request |
 | Describing a PDF | its first page, 1280 pixels on the long side |
+| Reading a store receipt | the receipt, 2000 pixels on the long side |
 
 Nothing else is sent: not the other PDF pages, not the full-size scans, not the file names, not
 anything about your computer. PDF pages are never turned by a service: they are turned upright on

@@ -33,6 +33,8 @@ instead: the same program, about 10 MB instead of 68 MB.
   preview, and you can adjust them before saving.
 - **Stickers:** cut out along their outline with a clean white border, on a transparent background
   (PNG). OmniScan notices stickers by itself and offers this; the preview shows their outlines.
+- **Store receipts:** saved one per file (`rcpt_001.jpg`); with an API key the store, date and total go
+  into a `receipts.csv` next to them, ready for a spreadsheet.
 - **Documents:** margins removed, skew and page orientation corrected. A picture scan that looks like a
   document offers to become a PDF, without scanning again.
 - **Colored paper made white,** like a copier does it: a page printed on yellow paper comes out on white.

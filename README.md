@@ -39,6 +39,10 @@ Already have the [.NET 10 Desktop Runtime](https://aka.ms/dotnet/10.0/windowsdes
   its shape with a clean white border, onto a transparent background (PNG). It notices stickers by
   itself and offers the mode; the preview then shows their outlines. Photos and cards on the same scan
   stay rectangles.
+- **Store receipts, ready for a spreadsheet.** Tick **Detect store receipts** in the settings, and each
+  receipt on the glass is saved on its own as `rcpt_001.jpg`, while a business card next to it stays a
+  picture. With an API key the store, date, total, tax and payment are read too: into `descript.ion` and
+  a `receipts.csv` next to the receipts that opens in Excel or Google Sheets.
 - **Scans you can find again.** With your own API key (OpenAI, Google AI Studio or DeepSeek), photos are
   turned upright and every photo and PDF gets a short line with the words to search it by —
   `Massachusetts ID card (Mass ID, driver's license)`, `Electric bill, October`. The line goes where your
