@@ -1,6 +1,46 @@
 <Application x:Class="OmniScan.Net.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             ThemeMode="Light"
 >
+  <!-- The theme is set in code: Fluent where its icon fonts exist, the classic look before Windows 10. -->
+  <Application.Resources>
+    <!--
+      Button icons are drawn, not taken from a symbol font: Segoe MDL2 Assets and Segoe Fluent Icons
+      are not on every system, and a missing glyph shows as an empty box. A 16 x 16 box each.
+    -->
+    <Style x:Key="StrokeIcon" TargetType="Path">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Stretch" Value="None" />
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="StrokeStartLineCap" Value="Round" />
+      <Setter Property="StrokeEndLineCap" Value="Round" />
+      <Setter Property="StrokeLineJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+    </Style>
+    <Style x:Key="IconRotateRight" TargetType="Path" BasedOn="{StaticResource StrokeIcon}">
+      <Setter Property="Data" Value="M13.17,6.62 A5.5,5.5 0 1 1 8.96,3.08 M6.05,4.44 L8.96,3.08 L6.69,0.82" />
+    </Style>
+    <Style x:Key="IconRotateLeft" TargetType="Path" BasedOn="{StaticResource IconRotateRight}">
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+      <Setter Property="RenderTransform">
+        <Setter.Value>
+          <ScaleTransform ScaleX="-1" />
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="IconSync" TargetType="Path" BasedOn="{StaticResource StrokeIcon}">
+      <Setter Property="Data" Value="M12.76,5.25 A5.5,5.5 0 0 1 5.25,12.76 M8.45,12.76 L5.25,12.76 L6.85,15.53 M3.24,10.75 A5.5,5.5 0 0 1 10.75,3.24 M7.55,3.24 L10.75,3.24 L9.15,0.47" />
+    </Style>
+    <Style x:Key="IconClose" TargetType="Path" BasedOn="{StaticResource StrokeIcon}">
+      <Setter Property="Data" Value="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5" />
+    </Style>
+    <Style x:Key="IconGear" TargetType="Path">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Stretch" Value="None" />
+      <Setter Property="Fill" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+      <Setter Property="Data" Value="F0 M15.07,6.63 L15.07,9.37 L13.16,9.58 L12.77,10.54 L13.97,12.03 L12.03,13.97 L10.54,12.77 L9.58,13.16 L9.37,15.07 L6.63,15.07 L6.42,13.16 L5.46,12.77 L3.97,13.97 L2.03,12.03 L3.23,10.54 L2.84,9.58 L0.93,9.37 L0.93,6.63 L2.84,6.42 L3.23,5.46 L2.03,3.97 L3.97,2.03 L5.46,3.23 L6.42,2.84 L6.63,0.93 L9.37,0.93 L9.58,2.84 L10.54,3.23 L12.03,2.03 L13.97,3.97 L12.77,5.46 L13.16,6.42 Z M10.4,8 A2.4,2.4 0 1 0 5.6,8 A2.4,2.4 0 1 0 10.4,8 Z" />
+    </Style>
+  </Application.Resources>
 </Application>

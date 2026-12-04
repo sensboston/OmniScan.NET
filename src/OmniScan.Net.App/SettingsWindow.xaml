@@ -57,9 +57,12 @@
           <TextBlock Style="{StaticResource Caption}" Text="{x:Static local:Strings.Language}" />
           <ComboBox ItemsSource="{Binding Languages}" SelectedValue="{Binding Language}"
                     SelectedValuePath="Value" DisplayMemberPath="Label" />
-          <TextBlock Style="{StaticResource Caption}" Text="{x:Static local:Strings.Theme}" />
+          <!-- Only the light look before Windows 10 (see App.HasFluentTheme). -->
+          <TextBlock Style="{StaticResource Caption}" Text="{x:Static local:Strings.Theme}"
+                     Visibility="{Binding CanChooseTheme, Converter={StaticResource BoolToVisibility}}" />
           <ComboBox ItemsSource="{Binding Themes}" SelectedValue="{Binding Theme}"
-                    SelectedValuePath="Value" DisplayMemberPath="Label" HorizontalAlignment="Left" MinWidth="200" />
+                    SelectedValuePath="Value" DisplayMemberPath="Label" HorizontalAlignment="Left" MinWidth="200"
+                    Visibility="{Binding CanChooseTheme, Converter={StaticResource BoolToVisibility}}" />
           <CheckBox Margin="0,24,0,0" IsChecked="{Binding CheckUpdates}" Content="{x:Static local:Strings.CheckUpdates}" />
           <CheckBox Margin="0,24,0,6" IsChecked="{Binding ServerEnabled}" IsEnabled="{Binding CanShare}">
             <TextBlock FontWeight="SemiBold" Text="{x:Static local:Strings.ServerMode}" TextWrapping="Wrap" />
@@ -120,10 +123,16 @@
             <Grid VerticalAlignment="Center">
               <PasswordBox x:Name="KeyBox" PasswordChanged="OnKeyChanged" Padding="10,5,34,6" />
               <!-- Clears the key: shown while there is one. -->
-              <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Padding="7,2"
-                      Content="&#x2715;" FontSize="11" Background="Transparent" BorderThickness="0" Cursor="Arrow"
+              <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Padding="5,3"
+                      Background="Transparent" BorderThickness="0" Cursor="Arrow"
                       ToolTip="{x:Static local:Strings.AssistClearKey}" Click="OnClearKey"
-                      Visibility="{Binding Assist.HasKey, Converter={StaticResource BoolToVisibility}}" />
+                      Visibility="{Binding Assist.HasKey, Converter={StaticResource BoolToVisibility}}">
+                <Path Style="{StaticResource IconClose}">
+                  <Path.LayoutTransform>
+                    <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+                  </Path.LayoutTransform>
+                </Path>
+              </Button>
             </Grid>
           </DockPanel>
           <TextBlock Style="{StaticResource KeyStatus}" Text="{Binding Assist.Status}" />

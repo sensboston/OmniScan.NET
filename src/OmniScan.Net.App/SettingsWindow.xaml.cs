@@ -56,6 +56,8 @@ public sealed class SettingsModel
 
     public UiTheme Theme { get; set; }
 
+    public bool CanChooseTheme => App.HasFluentTheme;
+
     public int JpegQuality { get; set; }
 
     /// <summary>Recognize the text of PDF pages (on this computer).</summary>
