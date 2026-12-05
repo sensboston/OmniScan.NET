@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "正在下载更新… {0}%",
   "UpdateFailed": "无法安装更新：",
   "UpdatePostponed": "更新已推迟：请先保存或放弃 PDF 页面。下次启动时会再次提示。",
+  "CrashFormat": "OmniScan 因错误而关闭：{0}\n\n详细信息已写入 {1}",
   "AssistCheck": "检查",
   "AssistChecking": "正在检查密钥…",
   "AssistConnected": "{0}，模型 {1}",

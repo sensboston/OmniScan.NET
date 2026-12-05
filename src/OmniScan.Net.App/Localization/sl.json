@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Prenašanje posodobitve… {0} %",
   "UpdateFailed": "Posodobitve ni bilo mogoče namestiti:",
   "UpdatePostponed": "Posodobitev je odložena: najprej shranite ali zavrzite strani PDF. Ponujena bo ob naslednjem zagonu.",
+  "CrashFormat": "OmniScan se zapira zaradi napake: {0}\n\nPodrobnosti so zapisane v {1}",
   "AssistCheck": "Preveri",
   "AssistChecking": "Preverjam ključ…",
   "AssistConnected": "{0}, model {1}",

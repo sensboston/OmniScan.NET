@@ -46,6 +46,12 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        DispatcherUnhandledException += (_, args) => ReportCrash(args.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception error)
+                ReportCrash(error);
+        };
         base.OnStartup(e);
         bool serverStart = e.Args.Contains(Autostart.ServerArgument, StringComparer.OrdinalIgnoreCase);
         WaitForUpdatedProcess(e.Args);
@@ -108,6 +114,30 @@ public partial class App : Application
         _showWindow?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
+    }
+
+    private static int _crashReported;
+
+    /// <summary>
+    /// An error nothing caught: written next to the settings and shown, then the program ends as it would
+    /// anyway (going on after an unknown error could save a damaged file). Reported once: the same error
+    /// comes here again from the process when the window's thread lets it go.
+    /// </summary>
+    private static void ReportCrash(Exception error)
+    {
+        if (Interlocked.Exchange(ref _crashReported, 1) != 0)
+            return;
+        string folder = Path.GetDirectoryName(SettingsStore.DefaultPath) ?? AppContext.BaseDirectory;
+        string? log = CrashLog.Write(folder, error, AppInfo.Version, DateTime.Now);
+        try
+        {
+            MessageBox.Show(string.Format(Strings.CrashFormat, error.Message, log ?? "-"), Strings.AppTitle,
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        catch (Exception)
+        {
+            // Nothing more can be done: the error is in the file.
+        }
     }
 
     /// <summary>

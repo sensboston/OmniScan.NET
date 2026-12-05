@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Laster ned oppdateringen… {0} %",
   "UpdateFailed": "Oppdateringen kunne ikke installeres:",
   "UpdatePostponed": "Oppdateringen utsettes: lagre eller forkast PDF-sidene først. Den tilbys ved neste oppstart.",
+  "CrashFormat": "OmniScan lukkes på grunn av en feil: {0}\n\nDetaljene er skrevet i {1}",
   "AssistCheck": "Kontroller",
   "AssistChecking": "Kontrollerer nøkkelen…",
   "AssistConnected": "{0}, modell {1}",

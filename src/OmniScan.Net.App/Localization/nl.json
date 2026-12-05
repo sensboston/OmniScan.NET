@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Update downloaden… {0}%",
   "UpdateFailed": "De update kon niet worden geïnstalleerd:",
   "UpdatePostponed": "De update wordt uitgesteld: sla de PDF-pagina's eerst op of verwijder ze. Hij wordt bij de volgende start aangeboden.",
+  "CrashFormat": "OmniScan sluit af door een fout: {0}\n\nDe details staan in {1}",
   "AssistCheck": "Controleren",
   "AssistChecking": "Sleutel wordt gecontroleerd…",
   "AssistConnected": "{0}, model {1}",

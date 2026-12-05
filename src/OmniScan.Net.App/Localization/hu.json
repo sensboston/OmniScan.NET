@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "A frissítés letöltése… {0}%",
   "UpdateFailed": "A frissítést nem sikerült telepíteni:",
   "UpdatePostponed": "A frissítés elhalasztva: előbb mentse vagy vesse el a PDF-oldalakat. A következő indításkor újra felajánljuk.",
+  "CrashFormat": "Az OmniScan hiba miatt bezárul: {0}\n\nA részletek itt találhatók: {1}",
   "AssistCheck": "Ellenőrzés",
   "AssistChecking": "Kulcs ellenőrzése…",
   "AssistConnected": "{0}, modell: {1}",

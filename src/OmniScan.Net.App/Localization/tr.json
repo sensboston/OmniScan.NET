@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Güncelleme indiriliyor… %{0}",
   "UpdateFailed": "Güncelleme kurulamadı:",
   "UpdatePostponed": "Güncelleme ertelendi: önce PDF sayfalarını kaydedin ya da atın. Bir sonraki açılışta yeniden önerilecek.",
+  "CrashFormat": "OmniScan bir hata nedeniyle kapanıyor: {0}\n\nAyrıntılar şuraya yazıldı: {1}",
   "AssistCheck": "Denetle",
   "AssistChecking": "Anahtar denetleniyor…",
   "AssistConnected": "{0}, model {1}",

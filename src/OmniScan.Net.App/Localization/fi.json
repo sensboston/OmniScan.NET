@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Ladataan päivitystä… {0} %",
   "UpdateFailed": "Päivitystä ei voitu asentaa:",
   "UpdatePostponed": "Päivitys siirtyy: tallenna tai hylkää ensin PDF-sivut. Se tarjotaan seuraavalla käynnistyskerralla.",
+  "CrashFormat": "OmniScan sulkeutuu virheen vuoksi: {0}\n\nTiedot on kirjoitettu tiedostoon {1}",
   "AssistCheck": "Tarkista",
   "AssistChecking": "Tarkistetaan avainta…",
   "AssistConnected": "{0}, malli {1}",

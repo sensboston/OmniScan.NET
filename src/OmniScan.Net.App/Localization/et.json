@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Värskenduse allalaadimine… {0}%",
   "UpdateFailed": "Värskendust ei õnnestunud paigaldada:",
   "UpdatePostponed": "Värskendus lükkub edasi: salvestage või loobuge esmalt PDF-lehtedest. Seda pakutakse järgmisel käivitamisel.",
+  "CrashFormat": "OmniScan suletakse vea tõttu: {0}\n\nÜksikasjad on kirjas failis {1}",
   "AssistCheck": "Kontrolli",
   "AssistChecking": "Kontrollin võtit…",
   "AssistConnected": "{0}, mudel {1}",

@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Téléchargement de la mise à jour… {0} %",
   "UpdateFailed": "La mise à jour n'a pas pu être installée :",
   "UpdatePostponed": "La mise à jour est reportée : enregistrez ou abandonnez d'abord les pages PDF. Elle sera proposée au prochain démarrage.",
+  "CrashFormat": "OmniScan doit se fermer à cause d’une erreur : {0}\n\nLes détails sont dans {1}",
   "AssistCheck": "Vérifier",
   "AssistChecking": "Vérification de la clé…",
   "AssistConnected": "{0}, modèle {1}",
