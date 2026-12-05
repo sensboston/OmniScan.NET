@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Preuzimanje ažuriranja… {0} %",
   "UpdateFailed": "Ažuriranje nije moguće instalirati:",
   "UpdatePostponed": "Ažuriranje je odgođeno: najprije spremite ili odbacite stranice PDF-a. Bit će ponuđeno pri sljedećem pokretanju.",
+  "CrashFormat": "OmniScan se zatvara zbog pogreške: {0}\n\nPojedinosti su zapisane u {1}",
   "AssistCheck": "Provjeri",
   "AssistChecking": "Provjeravam ključ…",
   "AssistConnected": "{0}, model {1}",

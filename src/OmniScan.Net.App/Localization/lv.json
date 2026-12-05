@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Lejupielādē atjauninājumu… {0}%",
   "UpdateFailed": "Atjauninājumu neizdevās instalēt:",
   "UpdatePostponed": "Atjauninājums atlikts: vispirms saglabājiet vai atmetiet PDF lapas. Tas tiks piedāvāts nākamajā palaišanas reizē.",
+  "CrashFormat": "OmniScan tiek aizvērts kļūdas dēļ: {0}\n\nSīkāka informācija ierakstīta {1}",
   "AssistCheck": "Pārbaudīt",
   "AssistChecking": "Pārbaudu atslēgu…",
   "AssistConnected": "{0}, modelis {1}",

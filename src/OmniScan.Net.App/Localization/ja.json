@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "更新をダウンロードしています… {0}%",
   "UpdateFailed": "更新をインストールできませんでした:",
   "UpdatePostponed": "更新を延期しました: 先に PDF のページを保存するか破棄してください。次回の起動時に再度案内します。",
+  "CrashFormat": "エラーのため OmniScan を終了します: {0}\n\n詳細は {1} に記録されています",
   "AssistCheck": "確認",
   "AssistChecking": "キーを確認しています…",
   "AssistConnected": "{0}、モデル {1}",

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,21 +35,31 @@ internal sealed record ReadLine(IReadOnlyList<TextWord> Words)
 /// </summary>
 public static class PageReader
 {
-    /// <summary>Some text recognizer is installed (Windows 10 and later have at least the display language).</summary>
-    public static bool IsAvailable
+    private static readonly Lazy<bool> Available = new(FindRecognizers);
+
+    /// <summary>
+    /// Some text recognizer is installed (Windows 10 and later have at least the display language).
+    /// Windows 7 and 8 have none, and are not asked at all: there the recognizer types do not exist,
+    /// and a failure to reach them can end the program instead of throwing.
+    /// </summary>
+    public static bool IsAvailable => Available.Value;
+
+    private static bool FindRecognizers()
     {
-        get
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240))
+            return false;
+        try
         {
-            try
-            {
-                return OcrEngine.AvailableRecognizerLanguages.Count > 0;
-            }
-            catch (Exception e) when (e is COMException or TypeLoadException or PlatformNotSupportedException)
-            {
-                return false;
-            }
+            return RecognizerCount() > 0;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return false;
         }
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int RecognizerCount() => OcrEngine.AvailableRecognizerLanguages.Count;
 
     /// <summary>
     /// The words on <paramref name="page"/> with their boxes in its pixels, or an empty list when no
@@ -56,6 +67,8 @@ public static class PageReader
     /// </summary>
     public static async Task<IReadOnlyList<TextWord>> ReadAsync(Pix page, string? languageCode, CancellationToken cancellationToken = default)
     {
+        if (!IsAvailable)
+            return [];
         // The user's language; with English, another script the user has installed in Windows (an
         // English-speaking user who also reads Russian has the Russian recognizer).
         OcrEngine? native = string.IsNullOrEmpty(languageCode) || languageCode.StartsWith("en", StringComparison.OrdinalIgnoreCase)
@@ -122,6 +135,8 @@ public static class PageReader
     public static async Task<(int Turn, IReadOnlyList<TextWord> Words)> ReadUprightAsync(Pix page, string? languageCode,
         CancellationToken cancellationToken = default)
     {
+        if (!IsAvailable)
+            return (0, []);
         IReadOnlyList<TextWord> asIs = await ReadAsync(page, languageCode, cancellationToken).ConfigureAwait(false);
         int score = CommonWordCount(asIs);
         // Garbage read from an upside-down page has a few short "words" by chance (8 of 369 on a real

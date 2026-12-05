@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "A transferir a atualização… {0}%",
   "UpdateFailed": "Não foi possível instalar a atualização:",
   "UpdatePostponed": "Atualização adiada: guarde ou descarte primeiro as páginas PDF. Será proposta no próximo arranque.",
+  "CrashFormat": "O OmniScan vai fechar devido a um erro: {0}\n\nOs detalhes estão em {1}",
   "AssistCheck": "Verificar",
   "AssistChecking": "Verificando a chave…",
   "AssistConnected": "{0}, modelo {1}",

@@ -29,6 +29,8 @@ public sealed class PageTexts
 
     private static async Task<PageText?> ReadAsync(PdfPage page, string language)
     {
+        if (!PageReader.IsAvailable)
+            return null;   // Windows 7 and 8: no text recognition, the page stays as it was straightened
         try
         {
             (int turn, IReadOnlyList<TextWord> words) = await PageReader.ReadUprightAsync(PdfPages.Decode(page), language).ConfigureAwait(false);

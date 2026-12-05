@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Downloading the update… {0}%",
   "UpdateFailed": "The update could not be installed:",
   "UpdatePostponed": "The update is put off: save or discard the PDF pages first. It will be offered at the next start.",
+  "CrashFormat": "OmniScan has to close because of an error: {0}\n\nThe details are written to {1}",
   "AssistCheck": "Check",
   "AssistChecking": "Checking the key…",
   "AssistConnected": "{0}, model {1}",

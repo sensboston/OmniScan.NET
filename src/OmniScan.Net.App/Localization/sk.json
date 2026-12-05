@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Sťahovanie aktualizácie… {0} %",
   "UpdateFailed": "Aktualizáciu sa nepodarilo nainštalovať:",
   "UpdatePostponed": "Aktualizácia je odložená: najprv uložte alebo zahoďte stránky PDF. Bude ponúknutá pri ďalšom spustení.",
+  "CrashFormat": "OmniScan sa pre chybu zatvorí: {0}\n\nPodrobnosti sú zapísané v {1}",
   "AssistCheck": "Overiť",
   "AssistChecking": "Overujem kľúč…",
   "AssistConnected": "{0}, model {1}",

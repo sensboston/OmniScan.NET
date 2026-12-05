@@ -127,6 +127,7 @@ public static class Strings
     public static string UpdateDownloadingFormat => T();
     public static string UpdateFailed => T();
     public static string UpdatePostponed => T();
+    public static string CrashFormat => T();
     public static string AssistCheck => T();
     public static string AssistChecking => T();
     public static string AssistConnected => T();

@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Se descarcă actualizarea… {0}%",
   "UpdateFailed": "Actualizarea nu a putut fi instalată:",
   "UpdatePostponed": "Actualizarea este amânată: mai întâi salvați sau renunțați la paginile PDF. Va fi propusă la următoarea pornire.",
+  "CrashFormat": "OmniScan se închide din cauza unei erori: {0}\n\nDetaliile sunt scrise în {1}",
   "AssistCheck": "Verifică",
   "AssistChecking": "Se verifică cheia…",
   "AssistConnected": "{0}, model {1}",

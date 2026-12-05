@@ -92,6 +92,7 @@
   "UpdateDownloadingFormat": "Atsisiunčiamas naujinimas… {0} %",
   "UpdateFailed": "Naujinimo įdiegti nepavyko:",
   "UpdatePostponed": "Naujinimas atidėtas: pirmiausia išsaugokite arba atmeskite PDF puslapius. Jis bus pasiūlytas kitą kartą paleidus.",
+  "CrashFormat": "OmniScan užsidaro dėl klaidos: {0}\n\nIšsami informacija įrašyta į {1}",
   "AssistCheck": "Tikrinti",
   "AssistChecking": "Tikrinamas raktas…",
   "AssistConnected": "{0}, modelis {1}",
