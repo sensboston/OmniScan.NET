@@ -55,7 +55,7 @@ public sealed class PipelineTests
     }
 
     /// <summary>Paints "text": short dark bars in lines, sparse like a printed page.</summary>
-    private static void TextBlock(Pix bed, double xIn, double yIn, double wIn, double hIn)
+    private static void TextBlock(Pix bed, double xIn, double yIn, double wIn, double hIn, uint ink = 0x20202000u)
     {
         uint[] data = bed.Data;
         int wpl = bed.Wpl;
@@ -67,7 +67,7 @@ public sealed class PipelineTests
                 for (int y = line; y < line + 8; y++)
                 {
                     for (int x = word; x < word + 30; x++)
-                        data[y * wpl + x] = 0x20202000u;
+                        data[y * wpl + x] = ink;
                 }
             }
         }
@@ -258,10 +258,64 @@ public sealed class PipelineTests
     [Theory]
     [InlineData(6.0, 6.0)]   // a page
     [InlineData(2.5, 1.5)]   // a note: too short for a receipt
-    public void PageOrShortNote_IsNotAReceipt(double width, double height)
+    [InlineData(3.4, 2.15)]  // an ID card full of text: a slip, but not long enough
+    public void PageNoteOrCard_IsNotAReceipt(double width, double height)
     {
         Pix bed = Bed();
         TextBlock(bed, 1.0, 1.0, width, height);
+
+        CutFrame frame = Assert.Single(ScanPipeline.Plan(bed, PipelineOptions.All with { Receipts = true }));
+
+        Assert.False(frame.Receipt);
+    }
+
+    private static void Fill(Pix bed, double xIn, double yIn, double wIn, double hIn, uint color)
+    {
+        uint[] data = bed.Data;
+        int wpl = bed.Wpl;
+        for (int y = (int)(yIn * Dpi); y < (int)((yIn + hIn) * Dpi); y++)
+            for (int x = (int)(xIn * Dpi); x < (int)((xIn + wIn) * Dpi); x++)
+                data[y * wpl + x] = color;
+    }
+
+    [Fact]
+    public void PrintColor_BlackOnColoredPaper_IsNone_ColoredPrintIsMuch()
+    {
+        const uint pink = 0xF5C8D200u, red = 0xD0202000u, blue = 0x2040C000u;
+        Pix bed = Bed();
+        Fill(bed, 0.5, 0.5, 3.0, 8.0, pink);
+        TextBlock(bed, 0.7, 0.7, 2.6, 7.6);
+        Fill(bed, 4.5, 0.5, 3.0, 2.0, 0xFFFFFF00u);
+        TextBlock(bed, 4.7, 0.7, 2.6, 0.8, red);
+        TextBlock(bed, 4.7, 1.5, 2.6, 0.8, blue);
+        PixelBox receipt = new(Dpi / 2, Dpi / 2, 3 * Dpi, 8 * Dpi), card = new(9 * Dpi / 2, Dpi / 2, 3 * Dpi, 2 * Dpi);
+
+        Assert.Equal(0, ContentGuess.PrintColor(bed, receipt), 2);
+        Assert.True(ContentGuess.PrintColor(bed, card) > 0.5);
+    }
+
+    [Fact]
+    public void CardFullOfText_IsCutAlongItsEdges_NotAReceipt()
+    {
+        // An ID card lying straight: a solid card full of lines of text is a document, but its edges show.
+        Pix bed = Bed();
+        Fill(bed, 2.0, 3.0, 3.4, 2.15, 0xB4D2F000u);
+        TextBlock(bed, 2.2, 3.2, 3.0, 1.75);
+
+        CutFrame frame = Assert.Single(ScanPipeline.Plan(bed, PipelineOptions.All with { Receipts = true }));
+
+        Assert.Equal(ItemKind.Document, frame.Kind);
+        Assert.False(frame.Receipt);
+        Assert.InRange(frame.Rect.Width, 3.3 * Dpi, 3.4 * Dpi);
+        Assert.InRange(frame.Rect.Height, 2.05 * Dpi, 2.15 * Dpi);
+    }
+
+    [Fact]
+    public void ColorfulSlipFullOfText_IsNotAReceipt()
+    {
+        Pix bed = Bed();
+        TextBlock(bed, 1.0, 1.0, 2.6, 4.0);
+        TextBlock(bed, 1.0, 5.0, 2.6, 4.0, 0x2040C000u);   // half of it printed in blue
 
         CutFrame frame = Assert.Single(ScanPipeline.Plan(bed, PipelineOptions.All with { Receipts = true }));
 

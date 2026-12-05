@@ -135,6 +135,66 @@ public static class ContentGuess
     }
 
     /// <summary>
+    /// Which share of the print inside <paramref name="area"/> is in color, against the item's own paper:
+    /// the most common color there. Black or gray print on white, pink or yellow paper is 0 (the edges of
+    /// letters mix with the paper, so they are no more saturated than it is); a photo, a colored logo or
+    /// the pictures on an ID card are not. Measured at a low resolution.
+    /// </summary>
+    public static double PrintColor(Pix page, PixelBox area)
+    {
+        int dpi = page.XRes > 0 ? page.XRes : 300;
+        Pix? clip = page.ClipRectangle(Box.Create(area.X, area.Y, area.Width, area.Height), out _);
+        if (clip is null || clip.Depth != 32 && clip.Colormap is null)
+            return 0;
+        float k = Math.Min(1f, 75f / dpi);
+        Pix work = clip.Depth == 32 ? clip : clip.ConvertTo32();
+        if (k < 1f)
+            work = work.ScaleAreaMap(k, k);
+
+        uint[] data = work.Data;
+        int wpl = work.Wpl, w = work.Width, h = work.Height;
+        // The paper: the most common color, in steps of 16.
+        int[] counts = new int[4096];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                uint v = data[y * wpl + x];
+                counts[(int)(v >> 28) << 8 | (int)((v >> 20) & 0xF) << 4 | (int)((v >> 12) & 0xF)]++;
+            }
+        int paper = Array.IndexOf(counts, counts.Max());
+        int pr = (paper >> 8) * 16 + 8, pg = ((paper >> 4) & 0xF) * 16 + 8, pb = (paper & 0xF) * 16 + 8;
+        double paperChroma = Chroma(pr, pg, pb);
+
+        long print = 0, colored = 0;
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                uint v = data[y * wpl + x];
+                int r = (int)(v >> 24), g = (int)((v >> 16) & 0xFF), bl = (int)((v >> 8) & 0xFF);
+                if (Math.Abs(r - pr) + Math.Abs(g - pg) + Math.Abs(bl - pb) < PrintDelta)
+                    continue;   // paper
+                print++;
+                int max = Math.Max(r, Math.Max(g, bl)), min = Math.Min(r, Math.Min(g, bl));
+                if (max - min > 40 && Chroma(r, g, bl) > paperChroma + 0.25)
+                    colored++;
+            }
+        }
+
+        return print == 0 ? 0 : (double)colored / print;
+    }
+
+    /// <summary>Sum of the RGB differences from the paper above which a pixel is print.</summary>
+    private const int PrintDelta = 90;
+
+    /// <summary>Saturation as in HSV: 0 for gray, 1 for a pure color; the same for a color and its darker shades.</summary>
+    private static double Chroma(int r, int g, int b)
+    {
+        int max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+        return max == 0 ? 0 : (double)(max - min) / max;
+    }
+
+    /// <summary>
     /// Lines of text inside <paramref name="area"/>: letters closed into horizontal bars of
     /// text height. Solid blocks (a colored banner, a picture) become tall blobs and do not count.
     /// </summary>

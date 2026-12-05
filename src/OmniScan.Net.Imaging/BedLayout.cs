@@ -57,10 +57,16 @@ public static class BedLayout
     {
         if (parts.Count == 0)
             return false;
+        (double narrow, double length) = Size(parts);
+        return narrow >= MinSlipWidth * dpi && narrow <= MaxSlipWidth * dpi && length >= MinSlipLength * dpi;
+    }
+
+    /// <summary>The narrow side and the length of the parts together, pixels, along the turn of the largest part.</summary>
+    public static (double Narrow, double Length) Size(IReadOnlyList<BedObject> parts)
+    {
         BedObject main = parts.MaxBy(p => p.Share)!;
         (double u0, double u1, double v0, double v1) = Extent(main.Bounds, parts.SelectMany(p => p.Bounds.Corners()).ToArray());
-        double narrow = Math.Min(u1 - u0, v1 - v0), length = Math.Max(u1 - u0, v1 - v0);
-        return narrow >= MinSlipWidth * dpi && narrow <= MaxSlipWidth * dpi && length >= MinSlipLength * dpi;
+        return (Math.Min(u1 - u0, v1 - v0), Math.Max(u1 - u0, v1 - v0));
     }
 
     public static IReadOnlyList<BedItem> Group(BedAnalysis bed)
