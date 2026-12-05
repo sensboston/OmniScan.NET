@@ -225,10 +225,24 @@ public static class ScanPipeline
         return result;
     }
 
-    private static CutFrame FrameOf(BedItem item, Pix page, int dpi, bool receipts) =>
-        item.Kind == ItemKind.Photo
-            ? new CutFrame(item.Bounds.Shrink(PhotoTrim * dpi), ItemKind.Photo)
-            : SheetFrame(item.Box, page, dpi) with { Receipt = receipts && IsReceipt(item, page, dpi) };
+    /// <summary>
+    /// A photo is cut along its edges. So is a solid card or colored bill full of text (an ID card, a
+    /// bill on colored paper): its edges show, so it needs no margin, and it is turned straight; unless
+    /// it touches the edge of the glass, where what shows may end before the paper does. White paper does
+    /// not show on the white lid, so a sheet is its text with a margin around.
+    /// </summary>
+    private static CutFrame FrameOf(BedItem item, Pix page, int dpi, bool receipts)
+    {
+        if (item.Kind == ItemKind.Photo)
+            return new CutFrame(item.Bounds.Shrink(PhotoTrim * dpi), ItemKind.Photo);
+        int margin = (int)(DocumentMargin * dpi);
+        CutFrame frame = item.Parts is [{ HasText: true } solid]
+                         && solid.Box.X >= margin && solid.Box.Y >= margin
+                         && solid.Box.Right <= page.Width - margin && solid.Box.Bottom <= page.Height - margin
+            ? new CutFrame(solid.Bounds.Shrink(PhotoTrim * dpi), ItemKind.Document)
+            : SheetFrame(item.Box, page, dpi);
+        return frame with { Receipt = receipts && IsReceipt(item, page, dpi) };
+    }
 
     /// <summary>
     /// Frames adjusted on the preview: which of them are receipts is decided on the full scan (the small
@@ -265,12 +279,28 @@ public static class ScanPipeline
     }
 
     /// <summary>
-    /// A store receipt: a slip of paper (<see cref="BedLayout.IsSlip"/>) full of lines of text. A business
-    /// card is a solid picture to the layout, a page is wider, a note or a label has few lines.
+    /// A receipt is at least this many times longer than wide (real ones: 2.7 to 3.8). An ID or a bank
+    /// card (1.6) and a business card (1.75) are slips full of text too, but not that long.
+    /// </summary>
+    public const double MinReceiptElongation = 2.0;
+
+    /// <summary>
+    /// A receipt is printed in black or gray, on white or one-colored paper: at most this share of its
+    /// print is in color (<see cref="ContentGuess.PrintColor"/>; real ones 0, a small colored logo stays
+    /// under it). An ID card has 0.3, a business card 0.08 and more.
+    /// </summary>
+    public const double MaxReceiptColor = 0.15;
+
+    /// <summary>
+    /// A store receipt: a long slip of paper (<see cref="BedLayout.IsSlip"/>) full of lines of text, in
+    /// black on one-colored paper. A card is too short and colorful for one, a page is wider, a note or a
+    /// label has few lines.
     /// </summary>
     public static bool IsReceipt(BedItem item, Pix page, int dpi) =>
         item.Kind == ItemKind.Document && BedLayout.IsSlip(item.Parts, dpi)
-        && ContentGuess.CountTextLines(page, item.Box) >= ContentGuess.MinTextLines;
+        && BedLayout.Size(item.Parts) is var (narrow, length) && length >= MinReceiptElongation * narrow
+        && ContentGuess.CountTextLines(page, item.Box) >= ContentGuess.MinTextLines
+        && ContentGuess.PrintColor(page, item.Box) <= MaxReceiptColor;
 
     private static CutFrame SheetFrame(PixelBox box, Pix page, int dpi)
     {

@@ -124,11 +124,20 @@ more stickers lie on the glass in an image format, a hint like the document hint
 the preview then shows each sticker's outline instead of its frame. Stickers are not sent to the
 online services: they are kept as they lie.
 
+**Solid documents.** A card or a colored bill full of text (an ID card lying straight, a bill on
+colored paper) is a document, but its edges show: it is cut along them and turned straight, without the
+margin a white sheet gets. Not when it touches the edge of the glass, where what shows may end before the
+paper does: then it gets the sheet's margin.
+
 **Receipts** (one checkbox in the settings, "Detect store receipts", off by default; no mode of its
 own). A receipt is a slip: a strip of text 1.2 to 4.5 inches wide (57 or 80 mm thermal paper, a delivery
-ticket) and at least 3 inches long, measured along its own turn, with at least 8 lines of text. A page is
-wider, a note or a label shorter, a business card is a solid picture to the layout. The white paper of a
-receipt hardly shows on the white lid, so the slip is its column of text. Receipts and cards are laid out
+ticket) and at least 3 inches long, measured along its own turn, with at least 8 lines of text. A receipt
+is also long (at least twice its width; real ones 2.7 to 3.8) and printed in black or gray on white or
+one-colored paper: at most 15% of its print is more colorful than its own paper (the edges of black letters
+on pink paper are not). An ID card is a slip full of text too, but 1.6 times longer than wide and colorful
+(30% of its print). A page is wider, a note or a label shorter, a business card is a solid picture to the
+layout. The white paper of a receipt hardly shows on the white lid, so the slip is its column of text.
+Receipts and cards are laid out
 close together, so a photo or a card never joins a slip as "a picture on the sheet" (it does join a page:
 an ID card on a letter); this holds with the setting off too, and the receipts are then plain pictures,
 one file each. With the setting on they are saved under their own name. Frames adjusted on the preview
@@ -164,6 +173,9 @@ nothing is sent anywhere) as soon as it is added, in the background, to tell whi
 its letter shapes did not (tables, figures, sparse text): text read upside down or sideways comes out
 as garbage without the short common words every text has, so the page is read turned over (and
 sideways) too, and the clearly better reading wins. The page then turns itself in the strip.
+
+Windows 7 and 8 have no such recognizer and are not asked for one (reaching for the missing types can
+end the program instead of failing): there the letter shapes alone decide.
 
 The recognized text is **not** put into the PDF. An invisible text layer was tried and dropped: viewers
 such as Chrome recognize the text of a scanned page themselves, on the computer, and better than the
@@ -259,6 +271,12 @@ OmniScan.Net.slnx
 └── tests/
     └── OmniScan.Net.Tests/      # naming/auto-increment, pipeline on sample scans, protocol round-trip
 ```
+
+### Unexpected errors
+
+An error nothing caught is added to `OmniScan-errors.log` next to `OmniScan.ini` (time, version,
+Windows version, the full error), shown in a message with the path of that file, and the program
+ends: going on after an unknown error could save a damaged file. The file is for a user to send.
 
 ---
 
