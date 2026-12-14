@@ -24,6 +24,11 @@ public static class AppInfo
 
     public static System.Version CurrentVersion { get; } = Self.GetName().Version ?? new System.Version(0, 0, 0);
 
+#if STORE
+    /// <summary>"OmniScan 1.2.1": the Store version shows only its version.</summary>
+    public static string Title { get; } = $"OmniScan {Version}";
+#else
     /// <summary>"OmniScan 0.9.0 — 2026-11-24 01:52".</summary>
     public static string Title { get; } = BuildTime.Length == 0 ? $"OmniScan {Version}" : $"OmniScan {Version} \u2014 {BuildTime}";
+#endif
 }
