@@ -119,6 +119,7 @@
   "ScannerTopHint": "Hvis scanningerne vender på hovedet, vælg det andet billede.",
   "BlankNotSaved": "Tom side, ikke gemt.",
   "SaveAnyway": "Gem alligevel",
+  "BuyFullVersion": "Køb den fulde version",
   "LooksLikeDocument": "Ligner et dokument.",
   "DocumentHintDetail": "Dokumenter gemmes normalt som PDF. Arket scannes som første side; flere sider kan følge.",
   "DocumentHintSavedFormat": "Gemt som {0}. Den kan blive første side i en PDF uden ny scanning; billedfilen fjernes.",

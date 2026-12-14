@@ -119,6 +119,7 @@
   "ScannerTopHint": "Si los escaneos salen al revés, elija la otra imagen.",
   "BlankNotSaved": "Página en blanco, no guardada.",
   "SaveAnyway": "Guardar de todos modos",
+  "BuyFullVersion": "Comprar la versión completa",
   "LooksLikeDocument": "Parece un documento.",
   "DocumentHintDetail": "Los documentos suelen guardarse en PDF. La hoja se escaneará como primera página; pueden seguir más páginas.",
   "DocumentHintSavedFormat": "Se guardó como {0}. Puede convertirse en la primera página de un PDF sin volver a escanear; el archivo de imagen se elimina.",

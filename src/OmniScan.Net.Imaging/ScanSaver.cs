@@ -46,6 +46,15 @@ public static class ScanSaver
 {
     public const int PreviewMaxSide = 1600;
 
+    /// <summary>
+    /// Applied to every image just before it is written to a file (and to PDF pages); the images kept in
+    /// memory for re-saving stay as they are. Null (the default): images are written as they are.
+    /// </summary>
+    public static Func<Pix, Pix>? OutputFilter { get; set; }
+
+    /// <summary>The image as it goes into a file.</summary>
+    internal static Pix ForOutput(Pix image) => OutputFilter is { } filter ? filter(image) : image;
+
     /// <summary>Decodes and rotates a frame; the starting point of every processing path.</summary>
     public static Pix Prepare(ScannedFrame frame, int rotation) =>
         FrameCodec.Rotate(FrameCodec.Decode(frame), rotation);
@@ -71,7 +80,7 @@ public static class ScanSaver
         for (int i = 0; i < processed.Images.Count; i++)
         {
             Pix image = processed.Images[i];
-            byte[] data = FrameCodec.Encode(image, options.Format, options.JpegQuality);
+            byte[] data = FrameCodec.Encode(ForOutput(image), options.Format, options.JpegQuality);
             bool receipt = i < processed.Frames.Count && processed.Frames[i].Receipt;
             using FileStream file = ScanOutput.CreateNext(folder, extension, receipt ? ScanOutput.ReceiptPrefix : ScanOutput.DefaultPrefix);
             file.Write(data);
@@ -95,7 +104,7 @@ public static class ScanSaver
     public static Pix Resave(string path, Pix image, int degrees, OutputFormat format, int jpegQuality, string? comment = null)
     {
         Pix rotated = FrameCodec.Rotate(image, ((degrees % 360) + 360) % 360);
-        byte[] data = FrameCodec.Encode(rotated, format, jpegQuality);
+        byte[] data = FrameCodec.Encode(ForOutput(rotated), format, jpegQuality);
         if (format == OutputFormat.Jpeg && !string.IsNullOrEmpty(comment))
             data = JpegComment.Set(data, comment);
         Replace(path, data);

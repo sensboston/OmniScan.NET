@@ -119,6 +119,7 @@
   "ScannerTopHint": "Komen scans ondersteboven uit, kies dan de andere afbeelding.",
   "BlankNotSaved": "Lege pagina, niet opgeslagen.",
   "SaveAnyway": "Toch opslaan",
+  "BuyFullVersion": "Volledige versie kopen",
   "LooksLikeDocument": "Dit lijkt een document.",
   "DocumentHintDetail": "Documenten worden meestal als PDF bewaard. Het vel wordt gescand als eerste pagina; er kunnen meer pagina's volgen.",
   "DocumentHintSavedFormat": "Het is opgeslagen als {0}. Het kan zonder opnieuw scannen de eerste pagina van een PDF worden; het afbeeldingsbestand wordt verwijderd.",

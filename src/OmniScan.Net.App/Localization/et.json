@@ -119,6 +119,7 @@
   "ScannerTopHint": "Kui skannid tulevad tagurpidi, valige teine pilt.",
   "BlankNotSaved": "Tühi leht — ei salvestatud.",
   "SaveAnyway": "Salvesta ikkagi",
+  "BuyFullVersion": "Osta täisversioon",
   "LooksLikeDocument": "Näib olevat dokument.",
   "DocumentHintDetail": "Dokumente hoitakse tavaliselt PDF-ina. Leht skannitakse esimeseks leheküljeks; järgmised võivad tulla.",
   "DocumentHintSavedFormat": "Salvestatud kui {0}. Sellest saab ilma uuesti skannimata teha PDF-i esimese lehekülje; pildifail eemaldatakse.",

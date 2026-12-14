@@ -59,6 +59,13 @@ public sealed class SettingsModel
 
     public bool CanChooseTheme => App.HasFluentTheme;
 
+#if STORE
+    /// <summary>The Store updates its package itself.</summary>
+    public bool CanCheckUpdates => false;
+#else
+    public bool CanCheckUpdates => true;
+#endif
+
     public int JpegQuality { get; set; }
 
     /// <summary>Recognize the text of PDF pages (on this computer).</summary>

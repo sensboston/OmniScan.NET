@@ -119,6 +119,7 @@
   "ScannerTopHint": "Ako skenovi izlaze naopako, odaberite drugu sliku.",
   "BlankNotSaved": "Prazna stranica — nije spremljena.",
   "SaveAnyway": "Ipak spremi",
+  "BuyFullVersion": "Kupite punu verziju",
   "LooksLikeDocument": "Izgleda kao dokument.",
   "DocumentHintDetail": "Dokumenti se obično spremaju kao PDF. List će se skenirati kao prva stranica; mogu slijediti daljnje.",
   "DocumentHintSavedFormat": "Spremljeno kao {0}. Bez ponovnog skeniranja može postati prva stranica PDF-a; datoteka slike bit će uklonjena.",

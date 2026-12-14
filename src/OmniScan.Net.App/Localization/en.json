@@ -119,6 +119,7 @@
   "ScannerTopHint": "If scans come out upside down, choose the other picture.",
   "BlankNotSaved": "Blank page, not saved.",
   "SaveAnyway": "Save anyway",
+  "BuyFullVersion": "Buy the full version",
   "LooksLikeDocument": "Looks like a document.",
   "DocumentHintDetail": "Documents are usually kept as PDF. The sheet will be scanned as the first page; more pages can follow.",
   "DocumentHintSavedFormat": "It was saved as {0}. It can be redone as the first page of a PDF without scanning again; the image file is removed.",

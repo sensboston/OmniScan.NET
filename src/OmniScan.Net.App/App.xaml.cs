@@ -53,7 +53,11 @@ public partial class App : Application
                 ReportCrash(error);
         };
         base.OnStartup(e);
+#if STORE
+        bool serverStart = Store.StoreStartup.StartedByTask();
+#else
         bool serverStart = e.Args.Contains(Autostart.ServerArgument, StringComparer.OrdinalIgnoreCase);
+#endif
         WaitForUpdatedProcess(e.Args);
 
         _instance = new Mutex(initiallyOwned: true, InstanceName, out bool first);
@@ -283,6 +287,9 @@ public partial class App : Application
 
         MainViewModel model = new(_store, _settings, [_wia!, _remote!]);
         _model = model;
+#if STORE
+        _ = CheckLicenseAsync(model);
+#endif
         model.LocalScan += NoteLocalUse;
         model.ReleaseAccepted += () => _window?.Close();
         model.SettingsRequested += OnSettingsRequested;
@@ -298,7 +305,10 @@ public partial class App : Application
             window.ContentRendered += async (_, _) =>
             {
                 await model.RefreshDevicesAsync();
+#if !STORE
+                // The Store updates its package itself.
                 await CheckForUpdateAsync(model);
+#endif
             };
         }
         // In use while it is open and not minimized (closed or minimized: nobody is scanning here).
@@ -311,6 +321,14 @@ public partial class App : Application
         }
 
         window.IsVisibleChanged += (_, _) => Track();
+#if STORE
+        // Bought in the Store while the program runs: the mark goes when the window is back.
+        window.Activated += (_, _) =>
+        {
+            if (model.IsTrial)
+                _ = CheckLicenseAsync(model);
+        };
+#endif
         window.StateChanged += (_, _) => Track();
         window.Closed += (_, _) =>
         {
@@ -539,6 +557,9 @@ public partial class App : Application
 
     private static void TryAutostart(bool enabled)
     {
+#if STORE
+        _ = Store.StoreStartup.SetAsync(enabled);
+#else
         try
         {
             Autostart.Set(enabled);
@@ -547,7 +568,18 @@ public partial class App : Application
         {
             // Not fatal: the option still works for this session.
         }
+#endif
     }
+
+#if STORE
+    /// <summary>A trial copy marks the scans it saves (and shows the mark on the preview) until it is bought.</summary>
+    private static async Task CheckLicenseAsync(MainViewModel model)
+    {
+        bool trial = await Store.StoreLicense.IsTrialAsync();
+        OmniScan.Net.Imaging.ScanSaver.OutputFilter = trial ? Store.Watermark.Apply : null;
+        model.BuyPage = trial ? Store.StoreLicense.StorePage : null;
+    }
+#endif
 
     private void ListenForShowRequests()
     {

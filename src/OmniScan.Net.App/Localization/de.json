@@ -119,6 +119,7 @@
   "ScannerTopHint": "Wenn Scans auf dem Kopf stehen, wählen Sie das andere Bild.",
   "BlankNotSaved": "Leere Seite, nicht gespeichert.",
   "SaveAnyway": "Trotzdem speichern",
+  "BuyFullVersion": "Vollversion kaufen",
   "LooksLikeDocument": "Sieht nach einem Dokument aus.",
   "DocumentHintDetail": "Dokumente werden meist als PDF gespeichert. Das Blatt wird als erste Seite gescannt; weitere Seiten können folgen.",
   "DocumentHintSavedFormat": "Es wurde als {0} gespeichert. Es kann ohne erneutes Scannen zur ersten Seite einer PDF werden; die Bilddatei wird entfernt.",

@@ -119,6 +119,7 @@
   "ScannerTopHint": "Se le scansioni escono capovolte, scegli l'altra immagine.",
   "BlankNotSaved": "Pagina vuota, non salvata.",
   "SaveAnyway": "Salva comunque",
+  "BuyFullVersion": "Acquista la versione completa",
   "LooksLikeDocument": "Sembra un documento.",
   "DocumentHintDetail": "Di solito i documenti si salvano in PDF. Il foglio verrà scansionato come prima pagina; possono seguirne altre.",
   "DocumentHintSavedFormat": "È stato salvato come {0}. Può diventare la prima pagina di un PDF senza nuova scansione; il file immagine viene rimosso.",

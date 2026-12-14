@@ -119,6 +119,7 @@
   "ScannerTopHint": "Taramalar ters çıkıyorsa diğer resmi seçin.",
   "BlankNotSaved": "Boş sayfa, kaydedilmedi.",
   "SaveAnyway": "Yine de kaydet",
+  "BuyFullVersion": "Tam sürümü satın al",
   "LooksLikeDocument": "Bir belgeye benziyor.",
   "DocumentHintDetail": "Belgeler genellikle PDF olarak saklanır. Sayfa ilk sayfa olarak taranacak; ardından başka sayfalar eklenebilir.",
   "DocumentHintSavedFormat": "{0} olarak kaydedildi. Yeniden taramadan bir PDF'nin ilk sayfası yapılabilir; resim dosyası silinir.",

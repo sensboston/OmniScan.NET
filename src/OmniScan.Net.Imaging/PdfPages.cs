@@ -152,7 +152,7 @@ public static class PdfPages
 
         // Pages are decoded one at a time, as the writer comes to them: a 300 dpi color page is ~27 MB unpacked.
         IEnumerable<PdfSheet> sheets = pages
-            .Select((page, i) => new PdfSheet(Decode(page), page.Dpi, text is not null && i < text.Count ? text[i] : null));
+            .Select((page, i) => new PdfSheet(ScanSaver.ForOutput(Decode(page)), page.Dpi, text is not null && i < text.Count ? text[i] : null));
         return PdfWriter.Write(sheets, jpegQuality, title);
     }
 

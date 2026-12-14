@@ -63,7 +63,8 @@
           <ComboBox ItemsSource="{Binding Themes}" SelectedValue="{Binding Theme}"
                     SelectedValuePath="Value" DisplayMemberPath="Label" HorizontalAlignment="Left" MinWidth="200"
                     Visibility="{Binding CanChooseTheme, Converter={StaticResource BoolToVisibility}}" />
-          <CheckBox Margin="0,24,0,0" IsChecked="{Binding CheckUpdates}" Content="{x:Static local:Strings.CheckUpdates}" />
+          <CheckBox Margin="0,24,0,0" IsChecked="{Binding CheckUpdates}" Content="{x:Static local:Strings.CheckUpdates}"
+                    Visibility="{Binding CanCheckUpdates, Converter={StaticResource BoolToVisibility}}" />
           <CheckBox Margin="0,24,0,6" IsChecked="{Binding ServerEnabled}" IsEnabled="{Binding CanShare}">
             <TextBlock FontWeight="SemiBold" Text="{x:Static local:Strings.ServerMode}" TextWrapping="Wrap" />
           </CheckBox>

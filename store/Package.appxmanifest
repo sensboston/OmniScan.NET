@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Microsoft Store package of OmniScan, made by store\build.ps1 ($VERSION$ is filled in there).
+  Identity and publisher are the ones Partner Center gives the reserved name.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop desktop2 rescap">
+
+  <Identity Name="52745SeNSSoft.OmniScan.NET" Publisher="CN=389B1BC8-0CCB-43CF-8ADD-D81BC1B5CCE7"
+            Version="$VERSION$" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>OmniScan.NET</DisplayName>
+    <PublisherDisplayName>SeNSSoft</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="bg" />
+    <Resource Language="cs" />
+    <Resource Language="da" />
+    <Resource Language="de" />
+    <Resource Language="el" />
+    <Resource Language="es" />
+    <Resource Language="et" />
+    <Resource Language="fi" />
+    <Resource Language="fr" />
+    <Resource Language="hr" />
+    <Resource Language="hu" />
+    <Resource Language="it" />
+    <Resource Language="ja" />
+    <Resource Language="ko" />
+    <Resource Language="lt" />
+    <Resource Language="lv" />
+    <Resource Language="nb" />
+    <Resource Language="nl" />
+    <Resource Language="pl" />
+    <Resource Language="pt" />
+    <Resource Language="ro" />
+    <Resource Language="ru" />
+    <Resource Language="sk" />
+    <Resource Language="sl" />
+    <Resource Language="sv" />
+    <Resource Language="tr" />
+    <Resource Language="uk" />
+    <Resource Language="zh-Hans" />
+  </Resources>
+
+  <Applications>
+    <Application Id="OmniScan" Executable="OmniScan.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="OmniScan" Description="Scanning photos, documents and receipts"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png"
+                         Square310x310Logo="Assets\Square310x310Logo.png" ShortName="OmniScan" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Sharing the scanners: the program starts with Windows, in the tray (see StoreStartup). -->
+        <desktop:Extension Category="windows.startupTask" Executable="OmniScan.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="OmniScanServer" Enabled="false" DisplayName="OmniScan" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Extensions>
+    <!-- Shared scanners: HTTP on the first free port of 18523-18532, discovery on UDP 18524 (home and work networks). -->
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="OmniScan.exe">
+        <desktop2:Rule Direction="in" IPProtocol="TCP" LocalPortMin="18523" LocalPortMax="18532" Profile="private" />
+        <desktop2:Rule Direction="in" IPProtocol="TCP" LocalPortMin="18523" LocalPortMax="18532" Profile="domain" />
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="18524" LocalPortMax="18524" Profile="private" />
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="18524" LocalPortMax="18524" Profile="domain" />
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
