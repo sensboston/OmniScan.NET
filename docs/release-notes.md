@@ -1,18 +1,14 @@
-**What's new in 1.2.0**
+**What's new in 1.2.1**
 
-- **Store receipts.** Tick **Detect store receipts** in **Settings → Scanning**: each receipt on the
-  glass is saved on its own as `rcpt_005.jpg`, numbered together with the scans, while a business card
-  next to it stays a picture. With an API key (see [Online services](https://sensboston.github.io/OmniScan.NET/ASSIST.html))
-  the store, date, total, tax, payment and a category are read too, in the language of the receipt:
-  into `descript.ion` (`Market Basket, 2026-12-03, 17.78 USD (groceries)`) and into a `receipts.csv`
-  next to the receipts, for Excel or Google Sheets.
-- **TIFF**: lossless, LZW compressed; black & white scans in G4, which is far smaller.
-- **"Looks like photos"**: when PDF is chosen and the scan shows photos, a card offers to save them as
-  pictures instead (JPEG, or the picture format chosen last), one file per photo.
-- **Receipts, cards and photos laid close together** are cut out one by one; before, a card next to a
-  receipt could make both one "document".
-- **Buttons drawn instead of taken from a symbol font**, so they show on systems without the Windows 10
-  icon fonts; there OmniScan uses the classic look.
+- **ID cards and other cards full of text** are no longer taken for store receipts: a receipt is long
+  and narrow and printed in black on one-colored paper. A card alone on the glass is cut along its
+  edges, without a white margin around it.
+- **Saving to PDF** no longer closes the program on systems without Windows text recognition.
+- **An unexpected error** is now shown, and its details are written to `OmniScan-errors.log` next to
+  `OmniScan.ini`, so that it can be reported.
+
+For what came in 1.2.0 (store receipts, TIFF, and more) see the
+[1.2.0 release](https://github.com/sensboston/OmniScan.NET/releases/tag/v1.2.0).
 
 **Downloads**
 
