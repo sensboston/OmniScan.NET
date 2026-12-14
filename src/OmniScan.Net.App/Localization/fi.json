@@ -119,6 +119,7 @@
   "ScannerTopHint": "Jos skannaukset tulevat ylösalaisin, valitse toinen kuva.",
   "BlankNotSaved": "Tyhjä sivu, ei tallennettu.",
   "SaveAnyway": "Tallenna silti",
+  "BuyFullVersion": "Osta täysversio",
   "LooksLikeDocument": "Näyttää asiakirjalta.",
   "DocumentHintDetail": "Asiakirjat tallennetaan yleensä PDF-muodossa. Arkki skannataan ensimmäiseksi sivuksi; lisää sivuja voi seurata.",
   "DocumentHintSavedFormat": "Tallennettu nimellä {0}. Siitä voi tehdä PDF:n ensimmäisen sivun skannaamatta uudelleen; kuvatiedosto poistetaan.",

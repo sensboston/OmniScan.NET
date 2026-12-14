@@ -119,6 +119,7 @@
   "ScannerTopHint": "Ja skenējumi iznāk otrādi, izvēlieties otru attēlu.",
   "BlankNotSaved": "Tukša lapa — nav saglabāta.",
   "SaveAnyway": "Tomēr saglabāt",
+  "BuyFullVersion": "Iegādāties pilno versiju",
   "LooksLikeDocument": "Izskatās pēc dokumenta.",
   "DocumentHintDetail": "Dokumentus parasti saglabā PDF formātā. Lapa tiks skenēta kā pirmā; var pievienot nākamās.",
   "DocumentHintSavedFormat": "Saglabāts kā {0}. To var pārtaisīt par PDF pirmo lapu bez atkārtotas skenēšanas; attēla fails tiks dzēsts.",

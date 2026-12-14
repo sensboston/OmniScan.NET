@@ -119,6 +119,7 @@
   "ScannerTopHint": "Jei nuskaitymai išeina apversti, pasirinkite kitą paveikslėlį.",
   "BlankNotSaved": "Tuščias puslapis — neįrašytas.",
   "SaveAnyway": "Vis tiek įrašyti",
+  "BuyFullVersion": "Pirkti pilną versiją",
   "LooksLikeDocument": "Panašu į dokumentą.",
   "DocumentHintDetail": "Dokumentai paprastai saugomi PDF formatu. Lapas bus nuskenuotas kaip pirmas puslapis; gali sekti kiti.",
   "DocumentHintSavedFormat": "Išsaugota kaip {0}. Be pakartotinio skenavimo jį galima paversti pirmu PDF puslapiu; vaizdo failas bus pašalintas.",

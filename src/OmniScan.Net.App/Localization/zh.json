@@ -119,6 +119,7 @@
   "ScannerTopHint": "如果扫描结果上下颠倒，请选择另一张图。",
   "BlankNotSaved": "空白页，未保存。",
   "SaveAnyway": "仍然保存",
+  "BuyFullVersion": "购买完整版",
   "LooksLikeDocument": "看起来像文档。",
   "DocumentHintDetail": "文档通常保存为 PDF。此页将作为第一页扫描，之后可以继续添加页面。",
   "DocumentHintSavedFormat": "已保存为 {0}。无需重新扫描即可改作 PDF 的第一页；图像文件将被删除。",

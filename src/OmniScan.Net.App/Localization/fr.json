@@ -119,6 +119,7 @@
   "ScannerTopHint": "Si les numérisations sortent à l'envers, choisissez l'autre image.",
   "BlankNotSaved": "Page blanche, non enregistrée.",
   "SaveAnyway": "Enregistrer quand même",
+  "BuyFullVersion": "Acheter la version complète",
   "LooksLikeDocument": "Cela ressemble à un document.",
   "DocumentHintDetail": "Les documents sont généralement enregistrés en PDF. La feuille sera numérisée comme première page ; d'autres pages peuvent suivre.",
   "DocumentHintSavedFormat": "Il a été enregistré sous {0}. Il peut devenir la première page d'un PDF sans nouvelle numérisation ; le fichier image est supprimé.",

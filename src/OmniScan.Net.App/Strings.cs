@@ -154,6 +154,7 @@ public static class Strings
     public static string ScannerTopHint => T();
     public static string BlankNotSaved => T();
     public static string SaveAnyway => T();
+    public static string BuyFullVersion => T();
     public static string LooksLikeDocument => T();
     public static string DocumentHintDetail => T();
     public static string DocumentHintSavedFormat => T();

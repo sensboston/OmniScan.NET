@@ -164,6 +164,14 @@
                    Visibility="{Binding HasPreview, Converter={StaticResource InverseBool}}" />
         <local:FrameEditor Source="{Binding PreviewImage}" Frames="{Binding PreviewFrames}"
                            EditedCommand="{Binding FramesEditedCommand}" IsEditable="{Binding CanEditFrames}" RenderOptions.BitmapScalingMode="HighQuality" />
+        <!-- A trial copy: the same mark the saved scans get. -->
+        <Viewbox Margin="48" IsHitTestVisible="False" Visibility="{Binding ShowsTrialMark, Converter={StaticResource Bool}}">
+          <TextBlock Text="TRIAL" FontWeight="Black" Foreground="Gray" Opacity="0.35">
+            <TextBlock.LayoutTransform>
+              <RotateTransform Angle="-35" />
+            </TextBlock.LayoutTransform>
+          </TextBlock>
+        </Viewbox>
         <ProgressBar IsIndeterminate="{Binding IsBusy}" VerticalAlignment="Bottom" Height="4" Margin="8"
                      Visibility="{Binding IsBusy, Converter={StaticResource Bool}}" />
 
@@ -316,6 +324,9 @@
       </TextBlock>
       <TextBlock Margin="10,0,0,0" Visibility="{Binding CanAppendLastPdf, Converter={StaticResource Bool}}">
         <Hyperlink Command="{Binding AppendLastPdfCommand}"><Run Text="{Binding AppendLastPdfText, Mode=OneWay}" /></Hyperlink>
+      </TextBlock>
+      <TextBlock Margin="24,0,0,0" Visibility="{Binding IsTrial, Converter={StaticResource Bool}}">
+        <Hyperlink Command="{Binding BuyCommand}"><Run Text="{x:Static local:Strings.BuyFullVersion}" /></Hyperlink>
       </TextBlock>
     </StackPanel>
     <!-- After each PDF page: a card in the middle of the window, readable from the scanner. -->

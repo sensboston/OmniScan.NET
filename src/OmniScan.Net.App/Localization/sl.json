@@ -119,6 +119,7 @@
   "ScannerTopHint": "Če so posnetki obrnjeni na glavo, izberite drugo sliko.",
   "BlankNotSaved": "Prazna stran — ni shranjena.",
   "SaveAnyway": "Vseeno shrani",
+  "BuyFullVersion": "Kupite polno različico",
   "LooksLikeDocument": "Videti je kot dokument.",
   "DocumentHintDetail": "Dokumente običajno shranimo kot PDF. List bo optično prebran kot prva stran; sledijo lahko nadaljnje.",
   "DocumentHintSavedFormat": "Shranjeno kot {0}. Brez ponovnega branja ga lahko spremenite v prvo stran PDF; slikovna datoteka bo odstranjena.",

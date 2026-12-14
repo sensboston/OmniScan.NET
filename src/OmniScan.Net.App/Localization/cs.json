@@ -119,6 +119,7 @@
   "ScannerTopHint": "Pokud skeny vycházejí vzhůru nohama, vyberte druhý obrázek.",
   "BlankNotSaved": "Prázdná stránka — neuloženo.",
   "SaveAnyway": "Přesto uložit",
+  "BuyFullVersion": "Koupit plnou verzi",
   "LooksLikeDocument": "Vypadá to jako dokument.",
   "DocumentHintDetail": "Dokumenty se obvykle ukládají do PDF. List bude naskenován jako první stránka; další mohou následovat.",
   "DocumentHintSavedFormat": "Uloženo jako {0}. Lze ho bez nového skenování předělat na první stránku PDF; soubor obrázku bude odstraněn.",

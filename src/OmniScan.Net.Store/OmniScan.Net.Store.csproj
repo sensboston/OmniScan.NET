@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Only for the Microsoft Store package (dotnet publish -p:Store=true): the Store license, the TRIAL mark
+    and the start with Windows of a packaged program. The other builds do not reference this project.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>OmniScan.Net.Store</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OmniScan.Net.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Leptonica.Managed" />
+  </ItemGroup>
+
+</Project>

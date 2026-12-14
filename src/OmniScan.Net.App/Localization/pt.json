@@ -119,6 +119,7 @@
   "ScannerTopHint": "Se as digitalizações saírem de cabeça para baixo, escolha a outra imagem.",
   "BlankNotSaved": "Página em branco, não guardada.",
   "SaveAnyway": "Guardar mesmo assim",
+  "BuyFullVersion": "Comprar a versão completa",
   "LooksLikeDocument": "Parece um documento.",
   "DocumentHintDetail": "Os documentos costumam ser guardados em PDF. A folha será digitalizada como primeira página; podem seguir-se outras.",
   "DocumentHintSavedFormat": "Foi guardado como {0}. Pode tornar-se a primeira página de um PDF sem nova digitalização; o ficheiro de imagem é removido.",

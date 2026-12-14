@@ -119,6 +119,7 @@
   "ScannerTopHint": "Ak skeny vychádzajú hore nohami, vyberte druhý obrázok.",
   "BlankNotSaved": "Prázdna strana — neuložené.",
   "SaveAnyway": "Napriek tomu uložiť",
+  "BuyFullVersion": "Kúpiť plnú verziu",
   "LooksLikeDocument": "Vyzerá to ako dokument.",
   "DocumentHintDetail": "Dokumenty sa zvyčajne ukladajú do PDF. Hárok sa naskenuje ako prvá strana; ďalšie môžu nasledovať.",
   "DocumentHintSavedFormat": "Uložené ako {0}. Dá sa bez nového skenovania prerobiť na prvú stranu PDF; súbor obrázka sa odstráni.",

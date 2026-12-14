@@ -119,6 +119,7 @@
   "ScannerTopHint": "Hvis skanningene kommer opp ned, velg det andre bildet.",
   "BlankNotSaved": "Tom side, ikke lagret.",
   "SaveAnyway": "Lagre likevel",
+  "BuyFullVersion": "Kjøp fullversjonen",
   "LooksLikeDocument": "Ser ut som et dokument.",
   "DocumentHintDetail": "Dokumenter lagres vanligvis som PDF. Arket skannes som første side; flere sider kan følge.",
   "DocumentHintSavedFormat": "Lagret som {0}. Den kan bli første side i en PDF uten ny skanning; bildefilen fjernes.",

@@ -582,6 +582,42 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string AppendLastPdfText => _lastPdf is { } last ? string.Format(Strings.AppendLastPdfFormat, Path.GetFileName(last.Path)) : "";
 
     public RelayCommand AppendLastPdfCommand { get; private set; } = null!;
+
+    private Uri? _buyPage;
+
+    /// <summary>
+    /// A trial copy from the Microsoft Store: the scans get a TRIAL mark and the status line offers the full
+    /// version on this page. Null in every other build.
+    /// </summary>
+    public Uri? BuyPage
+    {
+        get => _buyPage;
+        set
+        {
+            _buyPage = value;
+            OnPropertyChanged(nameof(IsTrial));
+            OnPropertyChanged(nameof(ShowsTrialMark));
+        }
+    }
+
+    public bool IsTrial => _buyPage is not null;
+
+    /// <summary>The TRIAL mark over a scan shown in the preview pane.</summary>
+    public bool ShowsTrialMark => IsTrial && HasPreview;
+
+    public RelayCommand BuyCommand => _buyCommand ??= new RelayCommand(() =>
+    {
+        try
+        {
+            if (_buyPage is { } page)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+        }
+    });
+
+    private RelayCommand? _buyCommand;
     public RelayCommand DiscardPdfCommand { get; private set; } = null!;
 
     public bool AutoCrop
@@ -737,6 +773,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (Set(ref _previewImage, value))
                 OnPropertyChanged(nameof(HasPreview));
+                OnPropertyChanged(nameof(ShowsTrialMark));
         }
     }
 

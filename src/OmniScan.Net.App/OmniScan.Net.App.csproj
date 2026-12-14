@@ -30,6 +30,13 @@
     <!-- Updates download the same kind of file: OmniScan-lite.exe. -->
     <DefineConstants>$(DefineConstants);LITE</DefineConstants>
   </PropertyGroup>
+  <!--
+    -p:Store=true: the Microsoft Store package (see store\README.md). Updates come from the Store, start with
+    Windows is a startup task of the package, and the license decides about the TRIAL mark.
+  -->
+  <PropertyGroup Condition="'$(Store)' == 'true'">
+    <DefineConstants>$(DefineConstants);STORE</DefineConstants>
+  </PropertyGroup>
 
   <!-- Build time for the window title (local time of the machine that builds). -->
   <ItemGroup>
@@ -55,6 +62,7 @@
     <ProjectReference Include="..\OmniScan.Net.Ocr\OmniScan.Net.Ocr.csproj" />
     <ProjectReference Include="..\OmniScan.Net.Remote\OmniScan.Net.Remote.csproj" />
     <ProjectReference Include="..\OmniScan.Net.Scanning\OmniScan.Net.Scanning.csproj" />
+    <ProjectReference Include="..\OmniScan.Net.Store\OmniScan.Net.Store.csproj" Condition="'$(Store)' == 'true'" />
   </ItemGroup>
 
 </Project>
