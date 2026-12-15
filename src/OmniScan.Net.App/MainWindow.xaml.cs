@@ -62,6 +62,15 @@ public partial class MainWindow : Window
             return;
         }
 
+        // The rating card: Esc closes it; Enter does nothing (it would open the Store by accident).
+        if (_model.HasRateCard)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape)
+                _model.CloseRateCardCommand.Execute(null);
+            e.Handled = e.Key is System.Windows.Input.Key.Escape or System.Windows.Input.Key.Enter;
+            return;
+        }
+
         if (_model.HasDocumentHint)
         {
             if (e.Key == System.Windows.Input.Key.Enter && _model.DocumentHintCommand.CanExecute(null))

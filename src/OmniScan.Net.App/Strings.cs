@@ -155,6 +155,10 @@ public static class Strings
     public static string BlankNotSaved => T();
     public static string SaveAnyway => T();
     public static string BuyFullVersion => T();
+    public static string RateTitle => T();
+    public static string RateText => T();
+    public static string RateNow => T();
+    public static string RateNoThanks => T();
     public static string LooksLikeDocument => T();
     public static string DocumentHintDetail => T();
     public static string DocumentHintSavedFormat => T();

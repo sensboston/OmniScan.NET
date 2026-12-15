@@ -46,6 +46,12 @@ public sealed class AppSettings
     /// <summary>A version the user said "no" to: not offered again (a later one is).</summary>
     public string? SkipVersion { get; set; }
 
+    /// <summary>Runs (window sessions) in which something was saved; counted for the rating question.</summary>
+    public int SavedRuns { get; set; }
+
+    /// <summary>The rating question was shown (it is shown once).</summary>
+    public bool RatingAsked { get; set; }
+
     public UiTheme Theme { get; set; } = UiTheme.Light;
 
     /// <summary>UI language code ("de", "uk", ...); null follows the Windows display language.</summary>
@@ -132,6 +138,8 @@ public sealed class AppSettings
                 DeviceRotation.Remove(id);
         }
 
+        if (SavedRuns < 0)
+            SavedRuns = 0;
         if (Window is { } w && (w.Width < 200 || w.Height < 150 || double.IsNaN(w.Left) || double.IsNaN(w.Top)))
             Window = null;
     }

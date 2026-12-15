@@ -12,6 +12,9 @@ public static class StoreLicense
     /// <summary>The program's page in the Store, where the full version is bought.</summary>
     public static readonly Uri StorePage = new("ms-windows-store://pdp/?productid=9PPP63F7TPP9");
 
+    /// <summary>The Store's page for rating and reviewing the program.</summary>
+    public static readonly Uri ReviewPage = new("ms-windows-store://review/?ProductId=9PPP63F7TPP9");
+
     private static readonly Guid IStoreContextStatics = new("9C06EE5F-15C0-4E72-9330-D6191CEBD19C");
 
     /// <summary>
