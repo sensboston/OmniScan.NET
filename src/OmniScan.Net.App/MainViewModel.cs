@@ -583,6 +583,72 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public RelayCommand AppendLastPdfCommand { get; private set; } = null!;
 
+    private Uri? _reviewPage;
+    private RatePrompt? _ratePrompt;
+    private bool _hasRateCard;
+    private RelayCommand? _rateCommand, _closeRateCardCommand;
+
+    /// <summary>
+    /// The Store page for a rating (the Store version only). Once, in the fifth run in which something was
+    /// saved, a card asks for a rating and opens it. Null in every other build: no card.
+    /// </summary>
+    public Uri? ReviewPage
+    {
+        get => _reviewPage;
+        set
+        {
+            _reviewPage = value;
+            _ratePrompt = value is null ? null : new RatePrompt(_settings);
+        }
+    }
+
+    /// <summary>The card "rate the program" is shown.</summary>
+    public bool HasRateCard => _hasRateCard;
+
+    public RelayCommand RateCommand => _rateCommand ??= new RelayCommand(() =>
+    {
+        SetRateCard(false);
+        try
+        {
+            if (_reviewPage is { } page)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+        }
+    });
+
+    public RelayCommand CloseRateCardCommand => _closeRateCardCommand ??= new RelayCommand(() => SetRateCard(false));
+
+    /// <summary>
+    /// Something was saved: counts the run and, when the time has come and no other card is up, asks once.
+    /// The question is remembered as asked as soon as it is shown.
+    /// </summary>
+    private void NoteSaved()
+    {
+        if (_ratePrompt is not { } prompt)
+            return;
+        if (!prompt.NoteSaved())
+        {
+            ScheduleSave();
+            return;
+        }
+        if (_hasRateCard || HasDocumentHint || HasInUseCard || HasReleaseRequest || Session.HasPages)
+        {
+            ScheduleSave();
+            return;
+        }
+        prompt.MarkAsked();
+        SaveNow();
+        SetRateCard(true);
+    }
+
+    private void SetRateCard(bool shown)
+    {
+        _hasRateCard = shown;
+        OnPropertyChanged(nameof(HasRateCard));
+    }
+
     private Uri? _buyPage;
 
     /// <summary>
@@ -975,6 +1041,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ShowDocumentHint(frame, options.Rotation);
         else if (result.Stickers && WantStickersGuess)
             ShowStickersHint(frame, options.Rotation);
+        NoteSaved();
     }
 
     private static BitmapSource LoadBitmap(byte[] bmp) => ResultItem.LoadBitmap(bmp);
@@ -1105,6 +1172,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(CanAppendLastPdf));
             OnPropertyChanged(nameof(AppendLastPdfText));
             Status = string.Format(Strings.PdfSavedFormat, Path.GetFileName(path), pages.Length);
+            NoteSaved();
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -1159,6 +1227,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 await ShowResultsAsync(result, options);
                 _lastSavedFile = result.Files[^1];
                 Status = string.Format(Strings.SavedFormat, string.Join(", ", result.Files.Select(Path.GetFileName)), _busyClock.Elapsed.TotalSeconds);
+                NoteSaved();
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

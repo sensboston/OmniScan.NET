@@ -288,6 +288,7 @@ public partial class App : Application
         MainViewModel model = new(_store, _settings, [_wia!, _remote!]);
         _model = model;
 #if STORE
+        model.ReviewPage = Store.StoreLicense.ReviewPage;
         _ = CheckLicenseAsync(model);
 #endif
         model.LocalScan += NoteLocalUse;

@@ -96,6 +96,11 @@ public sealed class SettingsStore
         Key(b, "CheckUpdates", s.CheckUpdates);
         Key(b, "UpdateChecked", s.UpdateChecked is { } checkedAt ? Updates.FormatTime(checkedAt) : "");
         Key(b, "SkipVersion", s.SkipVersion ?? "");
+        // Only once counted (the Store version): other copies keep these keys out of the file.
+        if (s.SavedRuns > 0)
+            Key(b, "SavedRuns", s.SavedRuns);
+        if (s.RatingAsked)
+            Key(b, "RatingAsked", true);
         Section(b, "Assist");
         Key(b, "Key", string.IsNullOrEmpty(s.AssistKey) ? "" : SecretText.Protect(s.AssistKey));
         // The tested models, so that the line can be filled in without looking anything up. The dearer choice
@@ -204,6 +209,8 @@ public sealed class SettingsStore
                 case ("app", "checkupdates"): s.CheckUpdates = Bool(value, s.CheckUpdates); break;
                 case ("app", "updatechecked"): s.UpdateChecked = Updates.ParseTime(value); break;
                 case ("app", "skipversion"): s.SkipVersion = value.Length == 0 ? null : value; break;
+                case ("app", "savedruns"): s.SavedRuns = Int(value, 0); break;
+                case ("app", "ratingasked"): s.RatingAsked = Bool(value, false); break;
                 case ("assist", "key"): s.AssistKey = value.Length == 0 ? null : SecretText.Unprotect(value); break;
                 case ("assist", "model"): s.AssistModel = value.Length == 0 ? null : value; break;
                 case ("assist", "turnphotos"): s.AssistOrient = Bool(value, s.AssistOrient); break;
