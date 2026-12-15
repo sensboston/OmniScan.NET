@@ -16,5 +16,7 @@ What the Store build does differently (`STORE` in the code, project `OmniScan.Ne
 - start with Windows is the package's startup task, not the Run key;
 - the firewall rules for sharing the scanners are in the manifest;
 - the Store license is asked; a trial marks the saved scans and offers the full version.
+- once, in the fifth window session in which something was saved, a card asks to rate the program
+  in the Store.
 
 Other builds do not reference `OmniScan.Net.Store` and behave as before.
