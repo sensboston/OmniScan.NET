@@ -29,6 +29,12 @@ public sealed class PdfPage
     /// <summary>The page as scanned, while <see cref="Png"/> has the paper made white; null otherwise.</summary>
     internal byte[]? PlainPng { get; init; }
 
+    /// <summary>Where faint print was made dark when the paper was made white; null when there was none worth it.</summary>
+    public FaintArea? Faint { get; init; }
+
+    /// <summary>Faint print was made dark when the paper was made white (a page worth redrawing sharp).</summary>
+    public bool HasFaintPrint => Faint is not null;
+
     /// <summary>The paper of this page is made white (it can be undone: the page as scanned is kept).</summary>
     public bool IsWhitePaper => PlainPng is not null;
 }
@@ -83,14 +89,21 @@ public static class PdfPages
         return (Create(done, dpi, signature, whitePaper), PageCheck.Page);
     }
 
+    /// <summary>Share of a page darkened as faint print from which the page counts as one with faint print.</summary>
+    private const double FaintPage = 0.002;
+
     /// <summary>A page from the image as scanned (and straightened), with its paper made white if asked.</summary>
     private static PdfPage Create(Pix plain, int dpi, double[] signature, bool whitePaper)
     {
         byte[] plainPng = Pix.WriteMemPng(plain, 0);
         if (!whitePaper)
             return new PdfPage(plainPng, dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), signature);
-        Pix white = PageTools.WhitenBedPaper(plain);
-        return new PdfPage(Pix.WriteMemPng(white, 0), dpi, FrameCodec.PreviewBmp(white, ThumbnailSide), signature) { PlainPng = plainPng };
+        Pix white = PageTools.WhitenBedPaper(plain, out FaintArea? faint);
+        return new PdfPage(Pix.WriteMemPng(white, 0), dpi, FrameCodec.PreviewBmp(white, ThumbnailSide), signature)
+        {
+            PlainPng = plainPng,
+            Faint = faint is { Share: >= FaintPage } ? faint : null,
+        };
     }
 
     /// <summary>The page with its paper made white, or back as scanned (the same page when it is so already).</summary>
@@ -104,6 +117,13 @@ public static class PdfPages
         return new PdfPage(page.PlainPng!, page.Dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), page.Signature);
     }
 
+    /// <summary>A page made from an image as it is (a page redrawn by the online service, the scan kept as it was).</summary>
+    public static PdfPage FromImage(Pix image, int dpi) =>
+        new(Pix.WriteMemPng(image, 0), dpi, FrameCodec.PreviewBmp(image, ThumbnailSide), Signature(image));
+
+    /// <summary>The page as it is now, without "paper made white" kept to undo (for a file of its own).</summary>
+    public static Pix PlainOf(PdfPage page) => page.PlainPng is { } p ? Pix.ReadMemPng(p) : Decode(page);
+
     /// <summary>The page turned by a multiple of 90 degrees (lossless); a page with white paper keeps it.</summary>
     public static PdfPage Rotate(PdfPage page, int degrees)
     {
@@ -113,6 +133,7 @@ public static class PdfPages
         return new PdfPage(Pix.WriteMemPng(turned, 0), page.Dpi, FrameCodec.PreviewBmp(turned, ThumbnailSide), Signature(turned))
         {
             PlainPng = plain,
+            Faint = page.Faint?.Rotate(turn),
         };
     }
 

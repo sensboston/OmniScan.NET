@@ -162,5 +162,10 @@
   "ThemeLight": "Licht",
   "ThemeDark": "Donker",
   "JpegQuality": "JPEG-kwaliteit",
-  "JpegQualityHint": "Voor JPEG-bestanden en afbeeldingen in PDF. Lager geeft kleinere bestanden, hoger meer detail."
+  "JpegQualityHint": "Voor JPEG-bestanden en afbeeldingen in PDF. Lager geeft kleinere bestanden, hoger meer detail.",
+  "FaintRestoringFormat": "{0}: vage druk wordt scherp gemaakt…",
+  "FaintRestoredFormat": "{0}: vage druk scherp gemaakt door AI ({1} onzekere woorden gelaten zoals gescand)",
+  "AiRestoring": "AI maakt vage druk scherp…",
+  "UseRestored": "AI-resultaat",
+  "UseRestoredHint": "Aan: de pagina zoals AI die scherp hertekende (onzekere woorden blijven zoals gescand, in een kader). Uit: de pagina zoals OmniScan die maakte. Het bestand houdt de gekozen."
 }

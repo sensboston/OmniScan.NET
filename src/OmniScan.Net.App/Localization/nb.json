@@ -162,5 +162,10 @@
   "ThemeLight": "Lyst",
   "ThemeDark": "Mørkt",
   "JpegQuality": "JPEG-kvalitet",
-  "JpegQualityHint": "For JPEG-filer og bilder i PDF. Lavere gir mindre filer, høyere bedre kvalitet."
+  "JpegQualityHint": "For JPEG-filer og bilder i PDF. Lavere gir mindre filer, høyere bedre kvalitet.",
+  "FaintRestoringFormat": "{0}: gjør blek tekst skarp…",
+  "FaintRestoredFormat": "{0}: blek tekst gjort skarp av AI ({1} usikre ord står som skannet)",
+  "AiRestoring": "AI gjør blek tekst skarp…",
+  "UseRestored": "AI-resultat",
+  "UseRestoredHint": "På: siden slik AI tegnet den skarp på nytt (usikre ord står som skannet, i en ramme). Av: siden slik OmniScan laget den. Filen beholder den valgte."
 }

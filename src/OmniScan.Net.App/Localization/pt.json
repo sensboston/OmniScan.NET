@@ -162,5 +162,10 @@
   "ThemeLight": "Claro",
   "ThemeDark": "Escuro",
   "JpegQuality": "Qualidade JPEG",
-  "JpegQualityHint": "Para arquivos JPEG e imagens em PDF. Menor: arquivos menores; maior: melhor qualidade."
+  "JpegQualityHint": "Para arquivos JPEG e imagens em PDF. Menor: arquivos menores; maior: melhor qualidade.",
+  "FaintRestoringFormat": "{0}: tornando nítida a impressão fraca…",
+  "FaintRestoredFormat": "{0}: impressão fraca tornada nítida pela IA ({1} palavras incertas deixadas como digitalizadas)",
+  "AiRestoring": "A IA está tornando nítida a impressão fraca…",
+  "UseRestored": "Resultado da IA",
+  "UseRestoredHint": "Ativado: a página redesenhada nítida pela IA (palavras incertas ficam como digitalizadas, em moldura). Desativado: a página como o OmniScan a fez. O arquivo guarda a escolhida."
 }

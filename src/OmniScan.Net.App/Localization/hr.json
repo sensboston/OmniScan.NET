@@ -162,5 +162,10 @@
   "ThemeLight": "Svijetla",
   "ThemeDark": "Tamna",
   "JpegQuality": "Kvaliteta JPEG-a",
-  "JpegQualityHint": "Za JPEG datoteke i slike u PDF-u. Niže — manja datoteka, više — bolja kvaliteta."
+  "JpegQualityHint": "Za JPEG datoteke i slike u PDF-u. Niže — manja datoteka, više — bolja kvaliteta.",
+  "FaintRestoringFormat": "{0}: izoštravam blijedi ispis…",
+  "FaintRestoredFormat": "{0}: blijedi ispis izoštren pomoću AI ({1} nesigurnih riječi ostavljeno kao u skenu)",
+  "AiRestoring": "AI izoštrava blijedi ispis…",
+  "UseRestored": "Rezultat AI",
+  "UseRestoredHint": "Uključeno: stranica koju je AI oštro ponovno nacrtao (nesigurne riječi ostaju kao u skenu, u okviru). Isključeno: stranica kakvu je napravio OmniScan. Datoteka zadržava odabranu."
 }

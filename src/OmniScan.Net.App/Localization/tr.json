@@ -162,5 +162,10 @@
   "ThemeLight": "Açık",
   "ThemeDark": "Koyu",
   "JpegQuality": "JPEG kalitesi",
-  "JpegQualityHint": "JPEG dosyaları ve PDF içindeki görüntüler için. Düşük — daha küçük dosya, yüksek — daha iyi kalite."
+  "JpegQualityHint": "JPEG dosyaları ve PDF içindeki görüntüler için. Düşük — daha küçük dosya, yüksek — daha iyi kalite.",
+  "FaintRestoringFormat": "{0}: soluk baskı netleştiriliyor…",
+  "FaintRestoredFormat": "{0}: soluk baskı yapay zekâ ile netleştirildi ({1} belirsiz kelime tarandığı gibi bırakıldı)",
+  "AiRestoring": "Yapay zekâ soluk baskıyı netleştiriyor…",
+  "UseRestored": "Yapay zekâ sonucu",
+  "UseRestoredHint": "Açık: yapay zekânın net olarak yeniden çizdiği sayfa (emin olmadığı kelimeler tarandığı gibi, çerçeve içinde kalır). Kapalı: OmniScan’in yaptığı sayfa. Dosya seçileni tutar."
 }

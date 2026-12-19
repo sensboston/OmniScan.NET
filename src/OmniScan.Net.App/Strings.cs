@@ -159,6 +159,11 @@ public static class Strings
     public static string RateText => T();
     public static string RateNow => T();
     public static string RateNoThanks => T();
+    public static string FaintRestoringFormat => T();
+    public static string FaintRestoredFormat => T();
+    public static string AiRestoring => T();
+    public static string UseRestored => T();
+    public static string UseRestoredHint => T();
     public static string LooksLikeDocument => T();
     public static string DocumentHintDetail => T();
     public static string DocumentHintSavedFormat => T();

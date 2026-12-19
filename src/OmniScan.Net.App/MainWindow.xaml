@@ -172,6 +172,21 @@
             </TextBlock.LayoutTransform>
           </TextBlock>
         </Viewbox>
+        <!-- Faint print redrawn by the online service: its progress, then the choice between its page and ours. -->
+        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Padding="10,6" CornerRadius="6"
+                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderThickness="1"
+                BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                Visibility="{Binding ShowsRestoreBadge, Converter={StaticResource Bool}}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Visibility="{Binding IsRestoring, Converter={StaticResource Bool}}">
+              <ProgressBar IsIndeterminate="True" Width="40" Height="4" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <TextBlock Text="{x:Static local:Strings.AiRestoring}" VerticalAlignment="Center" />
+            </StackPanel>
+            <CheckBox Content="{x:Static local:Strings.UseRestored}" IsChecked="{Binding UseRestored}" FontWeight="SemiBold"
+                      ToolTip="{x:Static local:Strings.UseRestoredHint}"
+                      Visibility="{Binding HasRestored, Converter={StaticResource Bool}}" />
+          </StackPanel>
+        </Border>
         <ProgressBar IsIndeterminate="{Binding IsBusy}" VerticalAlignment="Bottom" Height="4" Margin="8"
                      Visibility="{Binding IsBusy, Converter={StaticResource Bool}}" />
 

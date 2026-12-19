@@ -162,5 +162,10 @@
   "ThemeLight": "밝게",
   "ThemeDark": "어둡게",
   "JpegQuality": "JPEG 품질",
-  "JpegQualityHint": "JPEG 파일과 PDF 안의 이미지에 적용됩니다. 낮을수록 파일이 작고, 높을수록 품질이 좋습니다."
+  "JpegQualityHint": "JPEG 파일과 PDF 안의 이미지에 적용됩니다. 낮을수록 파일이 작고, 높을수록 품질이 좋습니다.",
+  "FaintRestoringFormat": "{0}: 흐린 인쇄를 선명하게 만드는 중…",
+  "FaintRestoredFormat": "{0}: AI로 흐린 인쇄를 선명하게 만들었습니다(불확실한 단어 {1}개는 스캔 그대로)",
+  "AiRestoring": "AI가 흐린 인쇄를 선명하게 만드는 중…",
+  "UseRestored": "AI 결과",
+  "UseRestoredHint": "켜기: AI가 선명하게 다시 그린 페이지(불확실한 단어는 테두리 안에 스캔 그대로 남음). 끄기: OmniScan이 만든 페이지. 파일에는 선택한 쪽이 저장됩니다."
 }

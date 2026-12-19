@@ -53,19 +53,32 @@ public sealed class AssistClient : IDisposable
     private readonly string _key;
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private readonly IReadOnlyList<string> _models;
+    private readonly IReadOnlyList<string> _available;
     private readonly Dictionary<string, DateTime> _busyUntil = [];
 
-    private AssistClient(AssistProvider provider, string key, IReadOnlyList<string> models, HttpClient http)
+    private AssistClient(AssistProvider provider, string key, IReadOnlyList<string> models, IReadOnlyList<string> available, HttpClient http)
     {
         Provider = provider;
         _models = models;
+        _available = available;
         _key = key;
         _http = http;
     }
 
-    /// <summary>A client over a given handler, for tests (no key check, no model list).</summary>
+    /// <summary>A client over a given handler, for tests (no key check; the models are all the key has).</summary>
     internal static AssistClient Create(AssistProvider provider, IReadOnlyList<string> models, HttpMessageHandler handler) =>
-        new(provider, "test-key", models, new HttpClient(handler) { BaseAddress = AssistProviders.BaseUri(provider) });
+        new(provider, "test-key", models, models, new HttpClient(handler) { BaseAddress = AssistProviders.BaseUri(provider) });
+
+    /// <summary>
+    /// The model that redraws an image (OpenAI only): the newest "gpt-image" the key has; null without one.
+    /// </summary>
+    public string? ImageModel => Provider == AssistProvider.OpenAI ? AssistProviders.NewestImageModel(_available) : null;
+
+    /// <summary>
+    /// A model for reading faint print character by character: a stronger one than <see cref="Model"/>
+    /// (which is chosen cheap, for short descriptions) when the key has one.
+    /// </summary>
+    public string CarefulModel => AssistProviders.CarefulModel(Provider, _available) ?? Model;
 
     public AssistProvider Provider { get; }
 
@@ -105,7 +118,7 @@ public sealed class AssistClient : IDisposable
             IReadOnlyList<string> candidates = AssistProviders.Candidates(provider, models, model);
             if (candidates.Count == 0)
                 throw new AssistException(AssistFailure.NoModel, "No model that reads images is available to this key.");
-            return new AssistClient(provider, key, candidates, http);
+            return new AssistClient(provider, key, candidates, models, http);
         }
         catch
         {
@@ -118,15 +131,17 @@ public sealed class AssistClient : IDisposable
     /// Sends one prompt with images (JPEG) and returns the text of the answer, or null when the service
     /// declined to answer.
     /// </summary>
+    /// <param name="model">A model to ask instead of <see cref="Model"/> (no other is tried when it is busy).</param>
     public async Task<string?> AskAsync(string prompt, IReadOnlyList<byte[]> jpegImages, int maxTokens = 1024,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? model = null)
     {
+        string? only = model;
         await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             for (int attempt = 0, switches = 0; ; attempt++)
             {
-                string model = Model;
+                model = only ?? Model;
                 using HttpRequestMessage request = Provider == AssistProvider.Anthropic
                     ? AnthropicRequest(model, prompt, jpegImages, maxTokens)
                     : ChatRequest(model, prompt, jpegImages, maxTokens);
@@ -158,7 +173,7 @@ public sealed class AssistClient : IDisposable
                     {
                         lock (_busyUntil)
                             _busyUntil[model] = DateTime.UtcNow + ClosedPause;
-                        if (Model != model)
+                        if (only is null && Model != model)
                         {
                             attempt--;
                             continue;
@@ -171,7 +186,7 @@ public sealed class AssistClient : IDisposable
                     {
                         // Another model, at once, if there is one that is not resting; otherwise wait and retry.
                         RestModel(model, response);
-                        if (Model != model && switches < _models.Count)
+                        if (only is null && Model != model && switches < _models.Count)
                         {
                             switches++;
                             attempt--;
@@ -194,6 +209,66 @@ public sealed class AssistClient : IDisposable
             _oneAtATime.Release();
         }
     }
+
+    /// <summary>
+    /// Has <see cref="ImageModel"/> redraw a PNG image by <paramref name="prompt"/> (OpenAI's image edit);
+    /// returns the new image as PNG. <paramref name="size"/> is one the service takes ("1024x1536").
+    /// </summary>
+    public async Task<byte[]> EditImageAsync(string prompt, byte[] png, string size, CancellationToken cancellationToken = default,
+        string quality = "high")
+    {
+        string model = ImageModel ?? throw new AssistException(AssistFailure.NoModel, "No model that redraws images is available to this key.");
+        for (int attempt = 0; ; attempt++)
+        {
+            using MultipartFormDataContent form = new()
+            {
+                { new StringContent(model), "model" },
+                { new StringContent(prompt), "prompt" },
+                { new StringContent(size), "size" },
+                { new StringContent(quality), "quality" },
+            };
+            ByteArrayContent image = new(png);
+            image.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            form.Add(image, "image", "page.png");
+            using HttpRequestMessage request = new(HttpMethod.Post, "images/edits") { Content = form };
+            Authorize(request, Provider, _key);
+            HttpResponseMessage response;
+            try
+            {
+                response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                if (attempt < RetryDelays.Length)
+                {
+                    await Task.Delay(RetryDelays[attempt], cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                throw new AssistException(AssistFailure.Unavailable, e.Message, e);
+            }
+
+            using (response)
+            {
+                string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                if (response.IsSuccessStatusCode)
+                {
+                    string? b64 = ParseJson(body)?["data"]?[0]?["b64_json"]?.GetValue<string>();
+                    return string.IsNullOrEmpty(b64)
+                        ? throw new AssistException(AssistFailure.BadAnswer, "The service sent no image.")
+                        : Convert.FromBase64String(b64);
+                }
+
+                if (IsBusy(response.StatusCode) && attempt < RetryDelays.Length)
+                {
+                    await Task.Delay(RetryDelay(response, attempt), cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                throw Failure(response.StatusCode, body);
+            }
+        }
+}
 
     public void Dispose()
     {

@@ -162,5 +162,10 @@
   "ThemeLight": "Vaalea",
   "ThemeDark": "Tumma",
   "JpegQuality": "JPEG-laatu",
-  "JpegQualityHint": "JPEG-tiedostoille ja PDF:n kuville. Pienempi — pienempi tiedosto, suurempi — parempi laatu."
+  "JpegQualityHint": "JPEG-tiedostoille ja PDF:n kuville. Pienempi — pienempi tiedosto, suurempi — parempi laatu.",
+  "FaintRestoringFormat": "{0}: haalistunutta tekstiä terävöitetään…",
+  "FaintRestoredFormat": "{0}: haalistunut teksti terävöitetty tekoälyllä ({1} epävarmaa sanaa jätetty skannatuiksi)",
+  "AiRestoring": "Tekoäly terävöittää haalistunutta tekstiä…",
+  "UseRestored": "Tekoälyn tulos",
+  "UseRestoredHint": "Päällä: sivu tekoälyn terävästi uudelleen piirtämänä (epävarmat sanat jäävät skannatuiksi, kehykseen). Pois: sivu sellaisena kuin OmniScan sen teki. Tiedostoon jää valittu."
 }

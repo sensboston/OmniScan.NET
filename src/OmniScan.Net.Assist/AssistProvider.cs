@@ -110,6 +110,40 @@ public static class AssistProviders
             .Any(x => model.Contains(x, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Picks the model to use from the ones the key can see.</summary>
+    /// <summary>The newest "gpt-image-N[.M]" model of a list (by its version, then the longer name), or null.</summary>
+    public static string? NewestImageModel(IReadOnlyList<string> available) =>
+        available.Where(m => m.StartsWith("gpt-image-", StringComparison.OrdinalIgnoreCase) && !m.Contains("mini", StringComparison.OrdinalIgnoreCase)
+                             && !HasDate(m))
+                 .OrderByDescending(m => Version(m["gpt-image-".Length..]))
+                 .ThenByDescending(m => m.Length)
+                 .FirstOrDefault();
+
+    /// <summary>
+    /// A strong model for reading faint print: OpenAI's newest "astra" (not the healthcare variants).
+    /// Null for other services: their usual model is asked.
+    /// </summary>
+    public static string? CarefulModel(AssistProvider p, IReadOnlyList<string> available) => p switch
+    {
+        AssistProvider.OpenAI => available
+            .Where(m => m.StartsWith("gpt-", StringComparison.OrdinalIgnoreCase) && m.Contains("astra", StringComparison.OrdinalIgnoreCase)
+                        && !m.Contains("healthcare", StringComparison.OrdinalIgnoreCase) && !HasDate(m))
+            .OrderByDescending(m => Version(m["gpt-".Length..]))
+            .FirstOrDefault(),
+        _ => null,
+    };
+
+    /// <summary>"2.6-sunburst" → 2.6; "6.3-astra" → 6.3.</summary>
+    private static double Version(string rest)
+    {
+        int end = 0;
+        while (end < rest.Length && (char.IsAsciiDigit(rest[end]) || rest[end] == '.'))
+            end++;
+        return double.TryParse(rest[..end], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 0;
+    }
+
+    /// <summary>A dated snapshot ("…-2026-09-08"): the undated name is used instead.</summary>
+    private static bool HasDate(string model) => System.Text.RegularExpressions.Regex.IsMatch(model, @"-\d{4}-\d{2}-\d{2}$");
+
     public static string? ChooseModel(AssistProvider p, IReadOnlyList<string> available) =>
         Candidates(p, available, null).FirstOrDefault();
 

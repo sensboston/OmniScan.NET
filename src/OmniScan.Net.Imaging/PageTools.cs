@@ -171,8 +171,12 @@ public static class PageTools
     /// paper reflects them. On paper that is only tinted the colors are kept.
     /// </summary>
     /// <param name="paperArea">Where the paper is (null: anywhere on the image), see <see cref="WhitenBedPaper"/>.</param>
-    public static Pix WhitenPaper(Pix sheet, PixelBox? paperArea = null)
+    public static Pix WhitenPaper(Pix sheet, PixelBox? paperArea = null) => WhitenPaper(sheet, out _, paperArea);
+
+    /// <param name="faint">Where faint print was darkened and how much of the image (null when nothing was).</param>
+    public static Pix WhitenPaper(Pix sheet, out FaintArea? faint, PixelBox? paperArea = null)
     {
+        faint = null;
         if (sheet.Depth is not (8 or 32) || sheet.Colormap is not null || sheet.Width < 64 || sheet.Height < 64
             || PaperColor(sheet, paperArea) is not { } paper)
             return sheet;
@@ -201,6 +205,7 @@ public static class PageTools
         for (int i = 0; i < darkness.Length; i++)
             darkness[i] = Math.Clamp(1 - relative[i], 0, 1);
         byte[] limit = FaintPrint.Limits(darkness, w, h, sheet.XRes > 0 ? sheet.XRes : 300);
+        faint = FaintArea.Of(limit, w, h);
         darkness = null!;
 
         if (sheet.Depth == 32 && !colored)
@@ -263,7 +268,10 @@ public static class PageTools
     /// lid around it, and the lid would win as "the most common light color": a yellow invoice would
     /// then count as print on white paper and stay yellow. The lid is lighter than the paper and goes white.
     /// </summary>
-    public static Pix WhitenBedPaper(Pix page) => WhitenPaper(page, BedAnalyzer.Analyze(page).Content);
+    public static Pix WhitenBedPaper(Pix page) => WhitenBedPaper(page, out _);
+
+    /// <inheritdoc cref="WhitenBedPaper(Pix)"/>
+    public static Pix WhitenBedPaper(Pix page, out FaintArea? faint) => WhitenPaper(page, out faint, BedAnalyzer.Analyze(page).Content);
 
     /// <summary>Brightness relative to the paper (1 = paper) to an output level, as a copier sets it.</summary>
     private static byte Level(double relative)

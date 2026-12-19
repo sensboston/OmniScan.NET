@@ -74,4 +74,23 @@ public sealed class FaintPrintTests
         Pix white = PageTools.WhitenPaper(Sheet());
         Assert.True(At(white, 900, 620) < 20, $"strong {At(white, 900, 620)}");
     }
+
+    [Fact]
+    public void A_LightRule_OfAForm_IsLeftAsItIs()
+    {
+        // A table's thin light rule (2 px at 205, an inch long) on white paper: not faint print.
+        Pix pix = Pix.Create(600, 200, 8);
+        pix.SetResolution(Dpi, Dpi);
+        for (int y = 0; y < pix.Height; y++)
+            for (int x = 0; x < pix.Width; x++)
+                pix.SetPixel(x, y, 252);
+        for (int y = 100; y < 102; y++)
+            for (int x = 100; x < 400; x++)
+                pix.SetPixel(x, y, 205);
+
+        Pix white = PageTools.WhitenPaper(pix, out FaintArea? faint);
+        white.GetPixel(250, 100, out uint v);
+        Assert.Null(faint);
+        Assert.True(v > 140, $"the rule was darkened to {v}");
+    }
 }

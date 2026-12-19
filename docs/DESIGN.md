@@ -110,6 +110,14 @@ photo is recognized by its paper (half of it or more one even color). Photos and
 alone. The switch works on what is on screen right away: the preview, the PDF pages (each keeps the
 page as scanned), and the files of the last scan (made again from it, kept in memory).
 
+The paper color of a whole bed (a PDF page, the preview) is taken inside the content area found by
+the bed analysis, never over the white lid around a smaller sheet. **Faint print** is darkened in the
+same pass (`FaintPrint`): darkness is measured against the local background (the lightest level
+nearby), and a mark is darkened only when it is part of a group of dots with one clearly dark dot,
+away from strong print, in a sparse area, and not on a straight run of 0.3" or more (the rules of a
+form). Below 150 dpi (the preview, whose frames are sampled, not averaged) a soft stretch is used
+instead. The pass also reports where it darkened marks, as a coarse map.
+
 **Stickers** (PNG only, a checkbox that is off at every start). Each picture that is not a rectangle
 is cut along its outline with a white border, onto a transparent background. A sticker's own white
 border can hardly be told from the white lid (a few levels apart, and the lid is shaded along the
@@ -318,6 +326,13 @@ result shows it is being looked at. The user-facing side is in [ASSIST.md](ASSIS
   dates of birth. They go to `descript.ion` (UTF-8 with BOM, hidden, as Total Commander makes it), to
   the JPEG's Exif XPSubject/XPComment (read and indexed by Windows), and to a PDF's title.
 - **Key:** stored DPAPI-encrypted for the Windows user; an INI copied elsewhere just loses it.
+- **Faint print redrawn (OpenAI):** a PDF page with faint print that the Windows recognizer cannot
+  read (it covers less than half of the darkened marks with words) has its area of faint print redrawn
+  by the newest `gpt-image` model, in bands cut between lines so that each goes at nearly full size,
+  all at once and with a careful reading of the scan by the newest `astra` model at the same time.
+  The redrawn area is read by the Windows recognizer and matched to the careful reading column by
+  column, in order; a number not confirmed digit for digit is replaced by the scan's own pixels. Both
+  pages are kept, and the choice on the preview rewrites the file.
 
 ---
 

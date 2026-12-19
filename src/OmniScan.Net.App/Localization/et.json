@@ -162,5 +162,10 @@
   "ThemeLight": "Hele",
   "ThemeDark": "Tume",
   "JpegQuality": "JPEG-i kvaliteet",
-  "JpegQualityHint": "JPEG-failidele ja PDF-i piltidele. Madalam — väiksem fail, kõrgem — parem kvaliteet."
+  "JpegQualityHint": "JPEG-failidele ja PDF-i piltidele. Madalam — väiksem fail, kõrgem — parem kvaliteet.",
+  "FaintRestoringFormat": "{0}: muudan kahvatu trüki selgeks…",
+  "FaintRestoredFormat": "{0}: kahvatu trükk muudetud AI abil selgeks ({1} ebakindlat sõna jäeti nagu skannitud)",
+  "AiRestoring": "AI muudab kahvatu trüki selgeks…",
+  "UseRestored": "AI tulemus",
+  "UseRestoredHint": "Sees: leht, mille AI selgelt ümber joonistas (ebakindlad sõnad jäävad nagu skannitud, raamis). Väljas: leht, nagu OmniScan selle tegi. Faili jääb valitud."
 }

@@ -162,5 +162,10 @@
   "ThemeLight": "Jasny",
   "ThemeDark": "Ciemny",
   "JpegQuality": "Jakość JPEG",
-  "JpegQualityHint": "Dla plików JPEG i obrazów w PDF. Mniej — mniejszy plik, więcej — lepsza jakość."
+  "JpegQualityHint": "Dla plików JPEG i obrazów w PDF. Mniej — mniejszy plik, więcej — lepsza jakość.",
+  "FaintRestoringFormat": "{0}: wyostrzam blady druk…",
+  "FaintRestoredFormat": "{0}: blady druk wyostrzony przez AI ({1} niepewnych słów pozostawiono jak w skanie)",
+  "AiRestoring": "AI wyostrza blady druk…",
+  "UseRestored": "Wynik AI",
+  "UseRestoredHint": "Włączone: strona przerysowana ostro przez AI (niepewne słowa zostają jak w skanie, w ramce). Wyłączone: strona tak, jak zrobił ją OmniScan. Plik zachowuje wybraną."
 }

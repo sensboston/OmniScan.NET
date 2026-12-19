@@ -790,13 +790,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             int quality = _settings.JpegQuality;
             string? title = Descriptions.Get(path);
+            // Pages redrawn by the online service have no paper to give back: ours are made again instead,
+            // and with the paper white again the redrawn ones come back (they are kept, not asked for again).
+            bool restored = _restoredPdf is { } r && r.Path == path;
+            PdfPage[] source = restored ? _restoredPdf!.Value.Ours : pages;
             (PdfPage[] redone, BitmapSource view) = await Task.Run(() =>
             {
-                PdfPage[] p = pages.Select(page => PdfPages.WithWhitePaper(page, whitePaper)).ToArray();
+                PdfPage[] p = source.Select(page => PdfPages.WithWhitePaper(page, whitePaper)).ToArray();
+                if (restored)
+                    _restoredPdf = _restoredPdf!.Value with { Ours = p.Select((page, i) => whitePaper ? page : source[i]).ToArray() };
+                if (restored && whitePaper && _useRestored)
+                    p = _restoredPdf!.Value.Restored;
                 PdfPages.SaveTo(p, path, quality, null, title);
                 return (p, LoadBitmap(PdfPages.PreviewBmp(p[^1])));
             });
             _lastPdf = (path, redone, started);
+            OnPropertyChanged(nameof(HasRestored));
+            OnPropertyChanged(nameof(ShowsRestoreBadge));
             PreviewImage = view;
             Status = string.Format(Strings.PdfSavedFormat, Path.GetFileName(path), redone.Length);
         }
@@ -1201,8 +1211,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 await Task.Run(() => PdfPages.SaveTo(pages, target, _settings.JpegQuality));
             _lastSavedFile = path;
             _lastPdf = (path, pages, date);
-            if (_settings.AssistKey is not null && _settings.AssistDescribe)
-                _ = DescribePdfAsync(path, pages);
+            ForgetRestored();
+            if (_settings.AssistKey is not null)
+                _ = AfterPdfSavedAsync(path, pages, date);
             Session.Clear();
             OnPropertyChanged(nameof(CanAppendLastPdf));
             OnPropertyChanged(nameof(AppendLastPdfText));
@@ -1283,6 +1294,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         List<(PdfPage, BitmapSource)> pages = await Task.Run(() =>
             last.Pages.Select(p => (p, LoadBitmap(p.ThumbnailBmp))).ToList());
         Session.Restore(pages, last.Path, last.Started);
+        ForgetRestored();
         if (pages.Count > 0)
             PreviewImage = pages[^1].Item2;
         Status = Session.Summary;
@@ -1456,6 +1468,161 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>With an online service: pages with faint print redrawn sharp, then the description.</summary>
+    private async Task AfterPdfSavedAsync(string path, PdfPage[] pages, DateTime started)
+    {
+        if (pages.Any(p => p.HasFaintPrint))
+            pages = await RestoreFaintAsync(path, pages, started) ?? pages;
+        if (_settings.AssistDescribe)
+            await DescribePdfAsync(path, pages);
+    }
+
+    /// <summary>
+    /// The last PDF with pages of faint print redrawn by the online service: its pages as made here and
+    /// as redrawn (the same where nothing was), so that the choice can be switched without asking again.
+    /// </summary>
+    private (string Path, PdfPage[] Ours, PdfPage[] Restored, DateTime Started)? _restoredPdf;
+
+    private bool _useRestored = true;
+
+    /// <summary>The last PDF has pages redrawn by the online service: the choice between those and ours is shown.</summary>
+    public bool HasRestored => _restoredPdf is { } r && _lastPdf is { } last && last.Path == r.Path && _whitePaper;
+
+    /// <summary>The last PDF holds the pages redrawn by the online service (on) or the pages as made here (off).</summary>
+    public bool UseRestored
+    {
+        get => _useRestored;
+        set
+        {
+            if (Set(ref _useRestored, value))
+                _ = WriteRestoredChoiceAsync();
+        }
+    }
+
+    private bool _isRestoring;
+
+    /// <summary>The online service is redrawing pages of the last PDF.</summary>
+    public bool IsRestoring
+    {
+        get => _isRestoring;
+        private set
+        {
+            if (Set(ref _isRestoring, value))
+                OnPropertyChanged(nameof(ShowsRestoreBadge));
+        }
+    }
+
+    public bool ShowsRestoreBadge => IsRestoring || HasRestored;
+
+    private void ForgetRestored()
+    {
+        _restoredPdf = null;
+        OnPropertyChanged(nameof(HasRestored));
+        OnPropertyChanged(nameof(ShowsRestoreBadge));
+    }
+
+    private async Task WriteRestoredChoiceAsync()
+    {
+        if (_restoredPdf is not { } r || !HasRestored)
+            return;
+        PdfPage[] pages = _useRestored ? r.Restored : r.Ours;
+        try
+        {
+            int quality = _settings.JpegQuality;
+            await Task.Run(() => PdfPages.SaveTo(pages, r.Path, quality, null, Descriptions.Get(r.Path)));
+            _lastPdf = (r.Path, pages, r.Started);
+            if (_lastSavedFile == r.Path)
+                PreviewImage = await Task.Run(() => LoadBitmap(PdfPages.PreviewBmp(pages[0])));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Status = Strings.SaveFailed + " " + e.Message;
+        }
+    }
+
+    /// <summary>
+    /// Has the online service redraw the pages with faint print that the filters here did not make readable
+    /// (see <see cref="FaintRestorer"/>), and writes the file again with them. The pages now in the file,
+    /// or null when nothing was redrawn (no such service, an error, or the file was changed meanwhile).
+    /// </summary>
+    private async Task<PdfPage[]?> RestoreFaintAsync(string path, PdfPage[] pages, DateTime started)
+    {
+        string name = Path.GetFileName(path);
+        try
+        {
+            AssistClient client = await ConnectAssistAsync(CancellationToken.None);
+            if (client.ImageModel is null)
+                return null;
+            Status = string.Format(Strings.FaintRestoringFormat, name);
+            IsRestoring = true;
+            string language = TextLanguage;
+            PdfPage[] restored = [.. pages];
+            int unsure = 0;
+            bool any = false;
+            try
+            {
+                for (int i = 0; i < pages.Length; i++)
+                {
+                    PdfPage page = pages[i];
+                    if (page.HasFaintPrint
+                        && await Task.Run(() => FaintRestorer.RestoreAsync(client, page, language, CancellationToken.None)) is { } r)
+                    {
+                        restored[i] = r.Page;
+                        unsure += r.Disputed;
+                        any = true;
+                    }
+                }
+            }
+            finally
+            {
+                IsRestoring = false;
+            }
+
+            // Pages added or the file saved again meanwhile: that file is left as it is.
+            if (!any || _lastPdf is not { } last || last.Path != path || !ReferenceEquals(last.Pages, pages))
+            {
+                if (Status == string.Format(Strings.FaintRestoringFormat, name))
+                    Status = string.Format(Strings.PdfSavedFormat, name, pages.Length);
+                return null;
+            }
+
+            _restoredPdf = (path, pages, restored, started);
+            _useRestored = true;
+            OnPropertyChanged(nameof(UseRestored));
+            OnPropertyChanged(nameof(HasRestored));
+            OnPropertyChanged(nameof(ShowsRestoreBadge));
+            await WriteRestoredChoiceAsync();
+            Status = string.Format(Strings.FaintRestoredFormat, name, unsure);
+            return restored;
+        }
+        catch (AssistException e)
+        {
+            AssistFailed(e);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            // A page the recognizer or the service could not take: the file stays as made here.
+            Status = string.Format(Strings.PdfSavedFormat, name, pages.Length);
+            return null;
+        }
+    }
+
+    /// <summary>Shows why the online service did not answer; a key it does not take is dropped.</summary>
+    private void AssistFailed(AssistException e)
+    {
+        if (e.Failure is AssistFailure.BadKey or AssistFailure.UnknownKey or AssistFailure.NoModel)
+            DropAssist();
+        Status = e.Failure switch
+        {
+            AssistFailure.UnknownKey => Strings.AssistUnknownKey,
+            AssistFailure.BadKey => Strings.AssistBadKey,
+            AssistFailure.NoModel => Strings.AssistNoModel,
+            AssistFailure.Unavailable => Strings.AssistUnavailable,
+            _ => Strings.AssistBadAnswer,
+        };
+    }
+
     /// <summary>
     /// After a PDF is saved, has the online service describe it from its first page, for finding it later:
     /// the line goes to descript.ion and becomes the document's title (re-written from the same pages,
@@ -1482,16 +1649,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (AssistException e)
         {
-            if (e.Failure is AssistFailure.BadKey or AssistFailure.UnknownKey or AssistFailure.NoModel)
-                DropAssist();
-            Status = e.Failure switch
-            {
-                AssistFailure.UnknownKey => Strings.AssistUnknownKey,
-                AssistFailure.BadKey => Strings.AssistBadKey,
-                AssistFailure.NoModel => Strings.AssistNoModel,
-                AssistFailure.Unavailable => Strings.AssistUnavailable,
-                _ => Strings.AssistBadAnswer,
-            };
+            AssistFailed(e);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

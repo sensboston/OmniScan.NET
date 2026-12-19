@@ -162,5 +162,10 @@
   "ThemeLight": "Hell",
   "ThemeDark": "Dunkel",
   "JpegQuality": "JPEG-Qualität",
-  "JpegQualityHint": "Für JPEG-Dateien und Bilder in PDFs. Niedriger ergibt kleinere Dateien, höher mehr Details."
+  "JpegQualityHint": "Für JPEG-Dateien und Bilder in PDFs. Niedriger ergibt kleinere Dateien, höher mehr Details.",
+  "FaintRestoringFormat": "{0}: blasser Druck wird geschärft…",
+  "FaintRestoredFormat": "{0}: blasser Druck von KI geschärft ({1} unsichere Wörter wie gescannt belassen)",
+  "AiRestoring": "KI schärft den blassen Druck…",
+  "UseRestored": "KI-Ergebnis",
+  "UseRestoredHint": "Ein: die Seite, wie die KI sie scharf neu gezeichnet hat (unsichere Wörter bleiben wie gescannt, mit Rahmen). Aus: die Seite, wie OmniScan sie erstellt hat. Die Datei behält die gewählte."
 }

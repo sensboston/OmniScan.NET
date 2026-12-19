@@ -162,5 +162,10 @@
   "ThemeLight": "Gaišs",
   "ThemeDark": "Tumšs",
   "JpegQuality": "JPEG kvalitāte",
-  "JpegQualityHint": "JPEG failiem un attēliem PDF. Zemāka — mazāks fails, augstāka — labāka kvalitāte."
+  "JpegQualityHint": "JPEG failiem un attēliem PDF. Zemāka — mazāks fails, augstāka — labāka kvalitāte.",
+  "FaintRestoringFormat": "{0}: padaru bālo druku skaidru…",
+  "FaintRestoredFormat": "{0}: bālā druka padarīta skaidra ar AI ({1} neskaidri vārdi atstāti kā skenēti)",
+  "AiRestoring": "AI padara bālo druku skaidru…",
+  "UseRestored": "AI rezultāts",
+  "UseRestoredHint": "Ieslēgts: lapa, ko AI skaidri pārzīmēja (neskaidri vārdi paliek kā skenēti, rāmī). Izslēgts: lapa, kā to izveidoja OmniScan. Failā paliek izvēlētā."
 }
