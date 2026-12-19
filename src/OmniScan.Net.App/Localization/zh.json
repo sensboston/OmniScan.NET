@@ -162,5 +162,10 @@
   "ThemeLight": "浅色",
   "ThemeDark": "深色",
   "JpegQuality": "JPEG 质量",
-  "JpegQualityHint": "用于 JPEG 文件和 PDF 中的图像。越低文件越小，越高质量越好。"
+  "JpegQualityHint": "用于 JPEG 文件和 PDF 中的图像。越低文件越小，越高质量越好。",
+  "FaintRestoringFormat": "{0}：正在使模糊的打印清晰…",
+  "FaintRestoredFormat": "{0}：已用 AI 使模糊的打印清晰（{1} 个不确定的词保持扫描原样）",
+  "AiRestoring": "AI 正在使模糊的打印清晰…",
+  "UseRestored": "AI 结果",
+  "UseRestoredHint": "开：AI 清晰重绘的页面（不确定的词保持扫描原样并加框）。关：OmniScan 生成的页面。文件保存所选的那一个。"
 }

@@ -162,5 +162,10 @@
   "ThemeLight": "ライト",
   "ThemeDark": "ダーク",
   "JpegQuality": "JPEG の画質",
-  "JpegQualityHint": "JPEG ファイルと PDF 内の画像に適用されます。低いほどファイルが小さく、高いほど高画質になります。"
+  "JpegQualityHint": "JPEG ファイルと PDF 内の画像に適用されます。低いほどファイルが小さく、高いほど高画質になります。",
+  "FaintRestoringFormat": "{0}: かすれた印字を鮮明にしています…",
+  "FaintRestoredFormat": "{0}: かすれた印字を AI で鮮明にしました（不確かな語 {1} 個はスキャンのまま）",
+  "AiRestoring": "AI がかすれた印字を鮮明にしています…",
+  "UseRestored": "AI の結果",
+  "UseRestoredHint": "オン: AI が鮮明に描き直したページ（不確かな語はスキャンのまま枠付きで残ります）。オフ: OmniScan が作ったページ。ファイルには選んだ方が保存されます。"
 }

@@ -46,13 +46,32 @@ receipt; the line and a row of `receipts.csv` next to the receipt keep the total
 | Describing a photo | one small copy (384 pixels), in the same request |
 | Describing a PDF | its first page, 1280 pixels on the long side |
 | Reading a store receipt | the receipt, 2000 pixels on the long side |
+| Making faint print sharp (OpenAI) | the area of faint print of a PDF page that OmniScan could not make readable, in strips up to 1536 pixels, twice |
 
-Nothing else is sent: not the other PDF pages, not the full-size scans, not the file names, not
+Nothing else is sent: not the other PDF pages (but for pages of faint print, see below), not the full-size scans, not the file names, not
 anything about your computer. PDF pages are never turned by a service: they are turned upright on
 your computer, by the text recognition built into Windows.
 
 **Think before turning "Describe photos and PDFs" on** if you scan papers that strangers must not see:
 the first page of each PDF is sent to the service you chose.
+
+## Faint print made sharp (OpenAI only)
+
+A worn dot-matrix invoice, a carbon copy or a faded receipt is often too pale to read even after
+**Remove paper color** has darkened its faint print. With an **OpenAI** key, such a page of a PDF is
+redrawn sharp by OpenAI's image model, in the background, about 15–20 seconds after it is saved:
+
+- only pages where the program found faint print **and** could not make it readable itself (the text
+  recognition built into Windows does not read most of it) are sent — a usual document never is;
+- the redrawn page is checked: the scan is read once more, by a careful model told to mark what it
+  cannot make out, and **a number that this reading does not confirm digit for digit is shown as
+  scanned**: a wrong digit drawn sharp would read as true. Words are left as redrawn;
+- **AI result** on the preview switches between the redrawn page and the page as OmniScan made it;
+  the file keeps the one chosen. Switching does not ask the service again.
+
+What is sent: the area of faint print of that page, in a few strips (up to 1536 pixels each), and the
+same area once more for the check. The redrawing is not perfect: a name or a word can still come out
+wrong. For a document that matters, look at the scan itself too (untick **AI result**).
 
 ## Services
 

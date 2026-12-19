@@ -162,5 +162,10 @@
   "ThemeLight": "Luminoasă",
   "ThemeDark": "Întunecată",
   "JpegQuality": "Calitate JPEG",
-  "JpegQualityHint": "Pentru fișiere JPEG și imagini din PDF. Mai mică — fișier mai mic, mai mare — calitate mai bună."
+  "JpegQualityHint": "Pentru fișiere JPEG și imagini din PDF. Mai mică — fișier mai mic, mai mare — calitate mai bună.",
+  "FaintRestoringFormat": "{0}: fac clară tipăritura palidă…",
+  "FaintRestoredFormat": "{0}: tipăritura palidă făcută clară de AI ({1} cuvinte nesigure lăsate ca în scanare)",
+  "AiRestoring": "AI face clară tipăritura palidă…",
+  "UseRestored": "Rezultat AI",
+  "UseRestoredHint": "Activat: pagina redesenată clar de AI (cuvintele nesigure rămân ca în scanare, încadrate). Dezactivat: pagina așa cum a făcut-o OmniScan. Fișierul o păstrează pe cea aleasă."
 }

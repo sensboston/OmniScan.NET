@@ -162,5 +162,10 @@
   "ThemeLight": "Šviesi",
   "ThemeDark": "Tamsi",
   "JpegQuality": "JPEG kokybė",
-  "JpegQualityHint": "JPEG failams ir vaizdams PDF faile. Mažesnė — mažesnis failas, didesnė — geresnė kokybė."
+  "JpegQualityHint": "JPEG failams ir vaizdams PDF faile. Mažesnė — mažesnis failas, didesnė — geresnė kokybė.",
+  "FaintRestoringFormat": "{0}: blankų spaudinį darau ryškų…",
+  "FaintRestoredFormat": "{0}: blankus spaudinys padarytas ryškus naudojant AI ({1} neaiškių žodžių palikta kaip nuskaityta)",
+  "AiRestoring": "AI daro blankų spaudinį ryškų…",
+  "UseRestored": "AI rezultatas",
+  "UseRestoredHint": "Įjungta: puslapis, kurį AI ryškiai perpiešė (neaiškūs žodžiai lieka kaip nuskaityti, rėmelyje). Išjungta: puslapis, kokį padarė OmniScan. Faile lieka pasirinktas."
 }

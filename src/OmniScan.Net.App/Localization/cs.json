@@ -162,5 +162,10 @@
   "ThemeLight": "Světlý",
   "ThemeDark": "Tmavý",
   "JpegQuality": "Kvalita JPEG",
-  "JpegQualityHint": "Pro soubory JPEG a obrázky v PDF. Nižší — menší soubor, vyšší — lepší kvalita."
+  "JpegQualityHint": "Pro soubory JPEG a obrázky v PDF. Nižší — menší soubor, vyšší — lepší kvalita.",
+  "FaintRestoringFormat": "{0}: zostřuji bledý tisk…",
+  "FaintRestoredFormat": "{0}: bledý tisk zostřen pomocí AI ({1} nejistých slov ponecháno jako ve skenu)",
+  "AiRestoring": "AI zostřuje bledý tisk…",
+  "UseRestored": "Výsledek AI",
+  "UseRestoredHint": "Zapnuto: stránka ostře překreslená AI (nejistá slova zůstávají jako ve skenu, v rámečku). Vypnuto: stránka, jak ji vytvořil OmniScan. Soubor ponechá zvolenou."
 }

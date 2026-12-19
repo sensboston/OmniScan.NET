@@ -111,7 +111,7 @@ public static class ScanPipeline
     {
         if (frames.Count == 0)
         {
-            Pix whole = options.WhitePaper ? PageTools.WhitenPaper(page) : page;
+            Pix whole = options.WhitePaper ? PageTools.WhitenBedPaper(page) : page;
             if (options.Deskew)
                 whole = PageTools.RotateSmall(whole, PageTools.FindSkew(whole));
             if (options.AutoOrient && PageTools.FindTextRotation(whole) is int turn and not 0)

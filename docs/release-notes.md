@@ -1,14 +1,15 @@
-**What's new in 1.2.1**
+**What's new in 1.3.0**
 
-- **ID cards and other cards full of text** are no longer taken for store receipts: a receipt is long
-  and narrow and printed in black on one-colored paper. A card alone on the glass is cut along its
-  edges, without a white margin around it.
-- **Saving to PDF** no longer closes the program on systems without Windows text recognition.
-- **An unexpected error** is now shown, and its details are written to `OmniScan-errors.log` next to
-  `OmniScan.ini`, so that it can be reported.
-
-For what came in 1.2.0 (store receipts, TIFF, and more) see the
-[1.2.0 release](https://github.com/sensboston/OmniScan.NET/releases/tag/v1.2.0).
+- **Remove paper color works in PDFs again**, also for a sheet smaller than the glass: the paper's
+  color is now taken from the sheet itself, not from the white lid around it.
+- **Faint print is made darker** when the paper is made white — a worn dot-matrix invoice, a carbon
+  copy, a faded receipt — in the preview too. Even tints, colored panels, the rules of forms and what
+  shows through from the back stay as they are.
+- **With an OpenAI key, faint print the program cannot make readable is redrawn sharp** by OpenAI's
+  image model, in the background, for PDF pages. Numbers the check does not confirm digit for digit
+  are shown as scanned; **AI result** on the preview switches back to the page as OmniScan made it.
+  Only such rare pages are sent; see [Online services](https://github.com/sensboston/OmniScan.NET/blob/main/docs/ASSIST.md).
+- Switching **Remove paper color** right after saving a PDF now redoes that PDF.
 
 **Downloads**
 

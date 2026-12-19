@@ -162,5 +162,10 @@
   "ThemeLight": "Világos",
   "ThemeDark": "Sötét",
   "JpegQuality": "JPEG-minőség",
-  "JpegQualityHint": "JPEG-fájlokhoz és a PDF-ben lévő képekhez. Kisebb érték — kisebb fájl, nagyobb — jobb minőség."
+  "JpegQualityHint": "JPEG-fájlokhoz és a PDF-ben lévő képekhez. Kisebb érték — kisebb fájl, nagyobb — jobb minőség.",
+  "FaintRestoringFormat": "{0}: a halvány nyomtatás élesítése…",
+  "FaintRestoredFormat": "{0}: a halvány nyomtatást az MI élesítette ({1} bizonytalan szó beolvasott formában maradt)",
+  "AiRestoring": "Az MI élesíti a halvány nyomtatást…",
+  "UseRestored": "MI-eredmény",
+  "UseRestoredHint": "Be: az oldal, ahogy az MI élesen újrarajzolta (a bizonytalan szavak beolvasott formában, keretben maradnak). Ki: az oldal, ahogy az OmniScan elkészítette. A fájl a választottat őrzi."
 }

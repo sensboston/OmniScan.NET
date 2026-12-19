@@ -162,5 +162,10 @@
   "ThemeLight": "Clair",
   "ThemeDark": "Sombre",
   "JpegQuality": "Qualité JPEG",
-  "JpegQualityHint": "Pour les fichiers JPEG et les images dans les PDF. Plus bas : fichiers plus petits ; plus haut : meilleure qualité."
+  "JpegQualityHint": "Pour les fichiers JPEG et les images dans les PDF. Plus bas : fichiers plus petits ; plus haut : meilleure qualité.",
+  "FaintRestoringFormat": "{0} : netteté de l’impression pâle…",
+  "FaintRestoredFormat": "{0} : impression pâle rendue nette par l’IA ({1} mots incertains laissés tels que scannés)",
+  "AiRestoring": "L’IA rend nette l’impression pâle…",
+  "UseRestored": "Résultat IA",
+  "UseRestoredHint": "Activé : la page redessinée nette par l’IA (les mots incertains restent tels que scannés, encadrés). Désactivé : la page telle qu’OmniScan l’a faite. Le fichier garde celle choisie."
 }

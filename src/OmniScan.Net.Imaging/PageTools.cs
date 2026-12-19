@@ -170,15 +170,44 @@ public static class PageTools
     /// from everything, so blue and black look the same), and the channels are mixed in the measure the
     /// paper reflects them. On paper that is only tinted the colors are kept.
     /// </summary>
-    public static Pix WhitenPaper(Pix sheet)
+    /// <param name="paperArea">Where the paper is (null: anywhere on the image), see <see cref="WhitenBedPaper"/>.</param>
+    public static Pix WhitenPaper(Pix sheet, PixelBox? paperArea = null) => WhitenPaper(sheet, out _, paperArea);
+
+    /// <param name="faint">Where faint print was darkened and how much of the image (null when nothing was).</param>
+    public static Pix WhitenPaper(Pix sheet, out FaintArea? faint, PixelBox? paperArea = null)
     {
+        faint = null;
         if (sheet.Depth is not (8 or 32) || sheet.Colormap is not null || sheet.Width < 64 || sheet.Height < 64
-            || PaperColor(sheet) is not { } paper)
+            || PaperColor(sheet, paperArea) is not { } paper)
             return sheet;
 
         int w = sheet.Width, h = sheet.Height, swpl = sheet.Wpl;
         uint[] src = sheet.Data;
         bool colored = Math.Max(paper.R, Math.Max(paper.G, paper.B)) - Math.Min(paper.R, Math.Min(paper.G, paper.B)) >= ColoredPaper;
+
+        // Brightness relative to the paper for every pixel (each channel counts as much as the paper
+        // reflects it), then how dark faint print may become (see FaintPrint).
+        double sum = Math.Max(1, paper.R + paper.G + paper.B);
+        double[] rr = Relative(paper.R, paper.R / sum), rg = Relative(paper.G, paper.G / sum), rb = Relative(paper.B, paper.B / sum);
+        float[] relative = new float[w * h];
+        System.Threading.Tasks.Parallel.For(0, h, y =>
+        {
+            for (int x = 0; x < w; x++)
+            {
+                uint p = src[y * swpl + (sheet.Depth == 32 ? x : x >> 2)];
+                relative[y * w + x] = sheet.Depth == 32
+                    ? (float)(rr[p >> 24] + rg[(p >> 16) & 0xff] + rb[(p >> 8) & 0xff])
+                    : (float)((p >> (24 - 8 * (x & 3))) & 0xff) / Math.Max(1, paper.R);
+            }
+        });
+
+        float[] darkness = new float[w * h];
+        for (int i = 0; i < darkness.Length; i++)
+            darkness[i] = Math.Clamp(1 - relative[i], 0, 1);
+        byte[] limit = FaintPrint.Limits(darkness, w, h, sheet.XRes > 0 ? sheet.XRes : 300);
+        faint = FaintArea.Of(limit, w, h);
+        darkness = null!;
+
         if (sheet.Depth == 32 && !colored)
         {
             byte[] lr = Levels(paper.R), lg = Levels(paper.G), lb = Levels(paper.B);
@@ -186,14 +215,16 @@ public static class PageTools
             color.SetResolution(sheet.XRes, sheet.YRes);
             uint[] dst = color.Data;
             int cwpl = color.Wpl;
-            for (int y = 0; y < h; y++)
+            System.Threading.Tasks.Parallel.For(0, h, y =>
             {
                 for (int x = 0; x < w; x++)
                 {
                     uint p = src[y * swpl + x];
-                    dst[y * cwpl + x] = ((uint)lr[p >> 24] << 24) | ((uint)lg[(p >> 16) & 0xff] << 16) | ((uint)lb[(p >> 8) & 0xff] << 8);
+                    byte l = limit[y * w + x];
+                    dst[y * cwpl + x] = ((uint)Math.Min(lr[p >> 24], l) << 24) | ((uint)Math.Min(lg[(p >> 16) & 0xff], l) << 16)
+                                        | ((uint)Math.Min(lb[(p >> 8) & 0xff], l) << 8);
                 }
-            }
+            });
 
             return color;
         }
@@ -202,34 +233,14 @@ public static class PageTools
         gray.SetResolution(sheet.XRes, sheet.YRes);
         uint[] g = gray.Data;
         int gwpl = gray.Wpl;
-        if (sheet.Depth == 8)
-        {
-            byte[] lut = Levels(paper.R);
-            for (int y = 0; y < h; y++)
-            {
-                for (int x = 0; x < w; x++)
-                {
-                    int shift = 24 - 8 * (x & 3);
-                    uint v = (src[y * swpl + (x >> 2)] >> shift) & 0xff;
-                    g[y * gwpl + (x >> 2)] |= (uint)lut[v] << shift;
-                }
-            }
-
-            return gray;
-        }
-
-        // Each channel counts as much as the paper reflects it; relative to the paper, then set.
-        double sum = Math.Max(1, paper.R + paper.G + paper.B);
-        double[] rr = Relative(paper.R, paper.R / sum), rg = Relative(paper.G, paper.G / sum), rb = Relative(paper.B, paper.B / sum);
-        for (int y = 0; y < h; y++)
+        System.Threading.Tasks.Parallel.For(0, h, y =>
         {
             for (int x = 0; x < w; x++)
             {
-                uint p = src[y * swpl + x];
-                double rel = rr[p >> 24] + rg[(p >> 16) & 0xff] + rb[(p >> 8) & 0xff];
-                g[y * gwpl + (x >> 2)] |= (uint)Level(rel) << (24 - 8 * (x & 3));
+                int i = y * w + x;
+                g[y * gwpl + (x >> 2)] |= (uint)Math.Min(Level(relative[i]), limit[i]) << (24 - 8 * (x & 3));
             }
-        }
+        });
 
         return gray;
     }
@@ -250,6 +261,17 @@ public static class PageTools
             t[v] = Level((double)v / Math.Max(1, paper));
         return t;
     }
+
+    /// <summary>
+    /// The paper of a whole-bed scan made white (a PDF page, the preview): its color is taken where the
+    /// objects on the glass are, not over the whole bed. A sheet smaller than the glass leaves the white
+    /// lid around it, and the lid would win as "the most common light color": a yellow invoice would
+    /// then count as print on white paper and stay yellow. The lid is lighter than the paper and goes white.
+    /// </summary>
+    public static Pix WhitenBedPaper(Pix page) => WhitenBedPaper(page, out _);
+
+    /// <inheritdoc cref="WhitenBedPaper(Pix)"/>
+    public static Pix WhitenBedPaper(Pix page, out FaintArea? faint) => WhitenPaper(page, out faint, BedAnalyzer.Analyze(page).Content);
 
     /// <summary>Brightness relative to the paper (1 = paper) to an output level, as a copier sets it.</summary>
     private static byte Level(double relative)
@@ -280,10 +302,10 @@ public static class PageTools
     /// The color of the paper: the most common light color of the sheet (the paper, not the lid around
     /// a smaller sheet or the print); null when nothing light is found.
     /// </summary>
-    private static (int R, int G, int B)? PaperColor(Pix sheet)
+    private static (int R, int G, int B)? PaperColor(Pix sheet, PixelBox? area = null)
     {
         Dictionary<int, List<(int R, int G, int B)>> bins = [];
-        foreach ((int R, int G, int B) s in Samples(sheet))
+        foreach ((int R, int G, int B) s in Samples(sheet, area))
         {
             if (Math.Max(s.R, Math.Max(s.G, s.B)) < 100)
                 continue;
@@ -305,16 +327,28 @@ public static class PageTools
         return (Median(c => c.R), Median(c => c.G), Median(c => c.B));
     }
 
-    /// <summary>Every fourth pixel in both directions, as R, G, B (gray images: the same value three times).</summary>
-    private static IEnumerable<(int R, int G, int B)> Samples(Pix image)
+    /// <summary>
+    /// Every fourth pixel in both directions, as R, G, B (gray images: the same value three times);
+    /// only inside <paramref name="area"/> when it is given.
+    /// </summary>
+    private static IEnumerable<(int R, int G, int B)> Samples(Pix image, PixelBox? area = null)
     {
         if (image.Depth is not (8 or 32) || image.Colormap is not null)
             yield break;
         uint[] data = image.Data;
         int w = image.Width, h = image.Height, wpl = image.Wpl;
-        for (int y = 0; y < h; y += 4)
+        int x0 = 0, y0 = 0, x1 = w, y1 = h;
+        if (area is { } a)
         {
-            for (int x = 0; x < w; x += 4)
+            x0 = Math.Clamp(a.X, 0, w);
+            y0 = Math.Clamp(a.Y, 0, h);
+            x1 = Math.Clamp(a.Right, x0, w);
+            y1 = Math.Clamp(a.Bottom, y0, h);
+        }
+
+        for (int y = y0; y < y1; y += 4)
+        {
+            for (int x = x0; x < x1; x += 4)
             {
                 if (image.Depth == 32)
                 {

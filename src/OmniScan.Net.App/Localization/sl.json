@@ -162,5 +162,10 @@
   "ThemeLight": "Svetla",
   "ThemeDark": "Temna",
   "JpegQuality": "Kakovost JPEG",
-  "JpegQualityHint": "Za datoteke JPEG in slike v PDF. Nižja — manjša datoteka, višja — boljša kakovost."
+  "JpegQualityHint": "Za datoteke JPEG in slike v PDF. Nižja — manjša datoteka, višja — boljša kakovost.",
+  "FaintRestoringFormat": "{0}: izostrujem bled tisk…",
+  "FaintRestoredFormat": "{0}: bled tisk izostren z AI ({1} negotovih besed ostalo kot v skenu)",
+  "AiRestoring": "AI izostruje bled tisk…",
+  "UseRestored": "Rezultat AI",
+  "UseRestoredHint": "Vklopljeno: stran, ki jo je AI ostro narisal na novo (negotove besede ostanejo kot v skenu, v okvirju). Izklopljeno: stran, kot jo je naredil OmniScan. Datoteka obdrži izbrano."
 }

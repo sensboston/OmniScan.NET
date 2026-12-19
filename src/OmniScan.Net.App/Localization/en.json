@@ -162,5 +162,10 @@
   "ThemeLight": "Light",
   "ThemeDark": "Dark",
   "JpegQuality": "JPEG quality",
-  "JpegQualityHint": "For JPEG files and photos inside PDF. Lower makes smaller files, higher keeps more detail."
+  "JpegQualityHint": "For JPEG files and photos inside PDF. Lower makes smaller files, higher keeps more detail.",
+  "FaintRestoringFormat": "{0}: making faint print sharp…",
+  "FaintRestoredFormat": "{0}: faint print made sharp by AI ({1} unsure words left as scanned)",
+  "AiRestoring": "AI is making faint print sharp…",
+  "UseRestored": "AI result",
+  "UseRestoredHint": "On: the page as AI redrew it sharp (words it was not sure of stay as scanned, in a frame). Off: the page as OmniScan made it. The file keeps the one chosen."
 }
