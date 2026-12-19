@@ -89,7 +89,7 @@ public static class PdfPages
         byte[] plainPng = Pix.WriteMemPng(plain, 0);
         if (!whitePaper)
             return new PdfPage(plainPng, dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), signature);
-        Pix white = PageTools.WhitenPaper(plain);
+        Pix white = PageTools.WhitenBedPaper(plain);
         return new PdfPage(Pix.WriteMemPng(white, 0), dpi, FrameCodec.PreviewBmp(white, ThumbnailSide), signature) { PlainPng = plainPng };
     }
 

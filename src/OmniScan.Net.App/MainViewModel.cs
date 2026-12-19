@@ -741,6 +741,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
             return;
         }
 
+        // The PDF just saved: its pages are made again and the file is written over (the option was
+        // often switched only after looking at the result).
+        if (_lastPdf is { } pdf && _lastSavedFile == pdf.Path && File.Exists(pdf.Path))
+        {
+            await RedoLastPdfAsync(pdf.Path, pdf.Pages, pdf.Started, whitePaper);
+            return;
+        }
+
         if (_lastScan is not { } last || Results.Count == 0)
             return;
         string[] saved = Results.Select(r => r.Path).ToArray();
@@ -764,6 +772,33 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 GuessStickers = false,
             };
             await SaveScanAsync(last.Frame, options);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Status = Strings.SaveFailed + " " + e.Message;
+        }
+        finally
+        {
+            EndBusy();
+        }
+    }
+
+    private async Task RedoLastPdfAsync(string path, PdfPage[] pages, DateTime started, bool whitePaper)
+    {
+        BeginBusy(Strings.ProcessingBusy);
+        try
+        {
+            int quality = _settings.JpegQuality;
+            string? title = Descriptions.Get(path);
+            (PdfPage[] redone, BitmapSource view) = await Task.Run(() =>
+            {
+                PdfPage[] p = pages.Select(page => PdfPages.WithWhitePaper(page, whitePaper)).ToArray();
+                PdfPages.SaveTo(p, path, quality, null, title);
+                return (p, LoadBitmap(PdfPages.PreviewBmp(p[^1])));
+            });
+            _lastPdf = (path, redone, started);
+            PreviewImage = view;
+            Status = string.Format(Strings.PdfSavedFormat, Path.GetFileName(path), redone.Length);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

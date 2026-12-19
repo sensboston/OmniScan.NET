@@ -126,6 +126,47 @@ public sealed class PdfPagesTests
         return new ScannedFrame(Pix.WriteMemBmp(pix), "image/bmp", Dpi);
     }
 
+    /// <summary>
+    /// A yellow sheet with "text" that covers less than half of a white lid: the lid is the most common
+    /// light color of the bed, the paper is not.
+    /// </summary>
+    private static ScannedFrame SmallYellowSheet(out PixelBox paper)
+    {
+        Pix pix = Pix.ReadMem(Sheet(3).Data);
+        int w = pix.Width, h = pix.Height;
+        paper = new PixelBox(60, 60, (int)(w * 0.55), (int)(h * 0.65));
+        uint[] data = pix.Data;
+        int wpl = pix.Wpl;
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                bool inside = x >= paper.X && x < paper.Right && y >= paper.Y && y < paper.Bottom;
+                uint p = data[y * wpl + x];
+                if (p >> 24 == 250)
+                    data[y * wpl + x] = inside ? 0xF5DC3C00u : 0xFDFDFD00u;
+                else if (!inside && p >> 24 == 30)
+                    data[y * wpl + x] = 0xFDFDFD00u;
+            }
+        }
+
+        return new ScannedFrame(Pix.WriteMemBmp(pix), "image/bmp", Dpi);
+    }
+
+    [Fact]
+    public void WhitePaper_OnASheetSmallerThanTheGlass_TakesThePaperNotTheLid()
+    {
+        PdfPage white = PdfPages.Make(SmallYellowSheet(out PixelBox paper), 0, false, false, null, whitePaper: true).Page!;
+        Pix page = PdfPages.Decode(white);
+
+        Assert.Equal(8, page.Depth);   // colored paper found: gray, like a photocopy
+        // A blank part of the sheet (between the text rows) and the lid around it are white now.
+        page.GetPixel(paper.X + 10, paper.Y + 10, out uint onPaper);
+        page.GetPixel(page.Width - 20, page.Height / 2, out uint onLid);
+        Assert.True(onPaper >= 245, $"paper {onPaper}");
+        Assert.True(onLid >= 245, $"lid {onLid}");
+    }
+
     [Fact]
     public void WhitePaper_IsSwitchedOnAndOff_WithoutScanningAgain()
     {
