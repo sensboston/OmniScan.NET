@@ -1,3 +1,4 @@
+using System.Linq;
 using Leptonica;
 using OmniScan.Net.Imaging;
 
@@ -92,5 +93,31 @@ public sealed class FaintPrintTests
         white.GetPixel(250, 100, out uint v);
         Assert.Null(faint);
         Assert.True(v > 140, $"the rule was darkened to {v}");
+    }
+
+    [Fact]
+    public void ReadablePrint_InALightToner_IsLeftAsItIs_NotMadeBlackInPatches()
+    {
+        // Light gray "letters" (bars at 150 on paper at 252: they read well), some near a strong one.
+        Pix pix = Pix.Create(900, 300, 8);
+        pix.SetResolution(Dpi, Dpi);
+        for (int y = 0; y < pix.Height; y++)
+            for (int x = 0; x < pix.Width; x++)
+                pix.SetPixel(x, y, 252);
+        for (int n = 0; n < 12; n++)
+            for (int y = 120; y < 160; y++)
+                for (int x = 60 + n * 60; x < 66 + n * 60; x++)
+                    pix.SetPixel(x, y, 150);
+        for (int y = 120; y < 160; y++)
+            for (int x = 30; x < 36; x++)
+                pix.SetPixel(x, y, 10);   // one strong letter at the start
+
+        Pix white = PageTools.WhitenPaper(pix);
+        uint[] levels = new uint[12];
+        for (int n = 0; n < 12; n++)
+            white.GetPixel(63 + n * 60, 140, out levels[n]);
+        // All the same, and none made black: no patches.
+        Assert.True(levels.Max() - levels.Min() <= 12, string.Join(",", levels));
+        Assert.True(levels.Min() > 60, string.Join(",", levels));
     }
 }
