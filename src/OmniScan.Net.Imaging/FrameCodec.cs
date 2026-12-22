@@ -16,6 +16,10 @@ public static class FrameCodec
             "image/png" => Pix.ReadMemPng(frame.Data),
             _ => throw new NotSupportedException($"Unsupported frame type {frame.MediaType}."),
         };
+        // Some scanners (Canon CanoScan) send gray as 8 bpp with a palette: the processing takes plain
+        // gray (or color), so the palette goes here. Black and white (1 bpp) keeps its own.
+        if (pix.Colormap is not null && pix.Depth > 1)
+            pix = pix.RemoveColormap(L.REMOVE_CMAP_BASED_ON_SRC);
         if (frame.Dpi > 0)
             pix.SetResolution(frame.Dpi, frame.Dpi);
         return pix;
