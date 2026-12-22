@@ -157,6 +157,19 @@ public static class PageTools
     /// <summary>Up to this share of the paper's brightness, a pixel is black.</summary>
     private const double InkBlack = 0.08;
 
+    /// <summary>
+    /// The darkest print of the sheet becomes black even when it is not (a light toner, a pale copy), as
+    /// auto levels do: the black level goes up to the print's darkest share of the paper's brightness
+    /// (found at <see cref="DarkestShare"/> of the print), but never above this.
+    /// </summary>
+    private const double InkBlackMax = 0.5;
+
+    /// <summary>Share of the print (pixels below <see cref="PrintBelow"/>) darker than its own black level.</summary>
+    private const double DarkestShare = 0.02;
+
+    /// <summary>Brightness relative to the paper below which a pixel counts as print, for the black level.</summary>
+    private const double PrintBelow = 0.7;
+
     /// <summary>A little more weight to the middle grays, so that tinted panels and drawings stay readable.</summary>
     private const double MidGray = 1.15;
 
@@ -201,6 +214,8 @@ public static class PageTools
             }
         });
 
+        double inkBlack = InkBlackOf(relative);
+
         float[] darkness = new float[w * h];
         for (int i = 0; i < darkness.Length; i++)
             darkness[i] = Math.Clamp(1 - relative[i], 0, 1);
@@ -210,7 +225,7 @@ public static class PageTools
 
         if (sheet.Depth == 32 && !colored)
         {
-            byte[] lr = Levels(paper.R), lg = Levels(paper.G), lb = Levels(paper.B);
+            byte[] lr = Levels(paper.R, inkBlack), lg = Levels(paper.G, inkBlack), lb = Levels(paper.B, inkBlack);
             Pix color = Pix.Create(w, h, 32);
             color.SetResolution(sheet.XRes, sheet.YRes);
             uint[] dst = color.Data;
@@ -238,7 +253,7 @@ public static class PageTools
             for (int x = 0; x < w; x++)
             {
                 int i = y * w + x;
-                g[y * gwpl + (x >> 2)] |= (uint)Math.Min(Level(relative[i]), limit[i]) << (24 - 8 * (x & 3));
+                g[y * gwpl + (x >> 2)] |= (uint)Math.Min(Level(relative[i], inkBlack), limit[i]) << (24 - 8 * (x & 3));
             }
         });
 
@@ -254,12 +269,39 @@ public static class PageTools
         return t;
     }
 
-    private static byte[] Levels(int paper)
+    private static byte[] Levels(int paper, double inkBlack)
     {
         byte[] t = new byte[256];
         for (int v = 0; v < 256; v++)
-            t[v] = Level((double)v / Math.Max(1, paper));
+            t[v] = Level((double)v / Math.Max(1, paper), inkBlack);
         return t;
+    }
+
+    /// <summary>
+    /// The black level of a sheet: <see cref="InkBlack"/> for print as dark as usual, higher for a pale one
+    /// (see <see cref="InkBlackMax"/>). Too little print to tell (an almost empty sheet) keeps the usual.
+    /// </summary>
+    private static double InkBlackOf(float[] relative)
+    {
+        const int Bins = 512;
+        int[] counts = new int[Bins];
+        long print = 0;
+        foreach (float r in relative)
+        {
+            if (r < PrintBelow)
+            {
+                counts[Math.Clamp((int)(r * Bins), 0, Bins - 1)]++;
+                print++;
+            }
+        }
+
+        if (print < relative.Length / 1000)
+            return InkBlack;
+        long target = (long)(print * DarkestShare), seen = 0;
+        int bin = 0;
+        for (; bin < Bins && seen + counts[bin] <= target; bin++)
+            seen += counts[bin];
+        return Math.Clamp((double)bin / Bins, InkBlack, InkBlackMax);
     }
 
     /// <summary>
@@ -274,9 +316,9 @@ public static class PageTools
     public static Pix WhitenBedPaper(Pix page, out FaintArea? faint) => WhitenPaper(page, out faint, BedAnalyzer.Analyze(page).Content);
 
     /// <summary>Brightness relative to the paper (1 = paper) to an output level, as a copier sets it.</summary>
-    private static byte Level(double relative)
+    private static byte Level(double relative, double inkBlack)
     {
-        double t = Math.Clamp((relative - InkBlack) / (PaperWhite - InkBlack), 0, 1);
+        double t = Math.Clamp((relative - inkBlack) / (PaperWhite - inkBlack), 0, 1);
         return (byte)Math.Round(Math.Pow(t, MidGray) * 255);
     }
 
