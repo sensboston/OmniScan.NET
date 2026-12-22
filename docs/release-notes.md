@@ -1,3 +1,8 @@
+**What's new in 1.3.1**
+
+- **Remove paper color works in Grayscale with scanners that send gray with a palette** (for example
+  Canon CanoScan): the paper of such scans stayed gray. Black and white scans are not affected.
+
 **What's new in 1.3.0**
 
 - **Remove paper color works in PDFs again**, also for a sheet smaller than the glass: the paper's

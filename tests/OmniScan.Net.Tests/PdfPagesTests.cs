@@ -167,6 +167,35 @@ public sealed class PdfPagesTests
         Assert.True(onLid >= 245, $"lid {onLid}");
     }
 
+    /// <summary>
+    /// A gray scan as some scanners send it (Canon CanoScan): 8 bpp with a gray palette, light gray paper
+    /// (244) with dark text rows.
+    /// </summary>
+    private static ScannedFrame PalettedGraySheet()
+    {
+        int w = (int)(8.5 * Dpi), h = (int)(11.7 * Dpi);
+        Pix gray = Pix.Create(w, h, 8);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                gray.SetPixel(x, y, x > 80 && x < w - 80 && y > 100 && y < h - 150 && (y / 14) % 2 == 0 && (x / 40) % 3 != 0 ? 40u : 244u);
+        Pix paletted = gray.ConvertGrayToColormap();
+        Assert.NotNull(paletted.Colormap);
+        return new ScannedFrame(Pix.WriteMemBmp(paletted), "image/bmp", Dpi);
+    }
+
+    [Fact]
+    public void GrayWithAPalette_IsDecodedAsPlainGray_AndItsPaperMadeWhite()
+    {
+        ScannedFrame frame = PalettedGraySheet();
+        Pix decoded = FrameCodec.Decode(frame);
+        Assert.Null(decoded.Colormap);
+        Assert.Equal(8, decoded.Depth);
+
+        Pix page = PdfPages.Decode(PdfPages.Make(frame, 0, false, false, null, whitePaper: true).Page!);
+        page.GetPixel(40, 40, out uint paper);
+        Assert.True(paper >= 250, $"paper {paper}");
+    }
+
     [Fact]
     public void WhitePaper_IsSwitchedOnAndOff_WithoutScanningAgain()
     {
