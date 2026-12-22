@@ -1,3 +1,9 @@
+**What's new in 1.3.4**
+
+- **Remove paper color sets the levels as auto levels do**: the darkest print becomes black and a pale
+  print (a light toner) comes out as clear as after auto levels in a photo editor, light strokes kept.
+- **Remove paper color is remembered** between runs, for all formats (photos are recognized and left alone).
+
 **What's new in 1.3.3**
 
 - **Remove paper color sets the levels of a pale print**: the darkest print of a light toner or a pale
