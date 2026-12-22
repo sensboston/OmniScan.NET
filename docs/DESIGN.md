@@ -115,7 +115,8 @@ the bed analysis, never over the white lid around a smaller sheet. **Faint print
 same pass (`FaintPrint`): darkness is measured against the local background (the lightest level
 nearby), and a mark is darkened only when it is part of a group of dots with one clearly dark dot,
 away from strong print, in a sparse area, and not on a straight run of 0.3" or more (the rules of a
-form). Below 150 dpi (the preview, whose frames are sampled, not averaged) a soft stretch is used
+form). Print that reads by itself (its darkest dot clearly visible: a light toner) is darkened less
+and less and then not at all, gradually, so that letters do not come out black and gray in patches. Below 150 dpi (the preview, whose frames are sampled, not averaged) a soft stretch is used
 instead. The pass also reports where it darkened marks, as a coarse map.
 
 **Stickers** (PNG only, a checkbox that is off at every start). Each picture that is not a rectangle

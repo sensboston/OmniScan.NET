@@ -37,6 +37,14 @@ internal static class FaintPrint
 
     private const float SoftFrom = 0.035f, SoftBlack = 0.12f;
 
+    /// <summary>
+    /// A mark whose darkest dot reaches <see cref="ReadableFrom"/> is print that reads by itself (a light
+    /// toner, a gray font), not faint print: it is darkened less and less, and from <see cref="ReadableFull"/>
+    /// not at all. Gradually, so that letters on either side of the level do not come out black and gray
+    /// next to each other.
+    /// </summary>
+    private const float ReadableFrom = 0.30f, ReadableFull = 0.45f;
+
     /// <summary>Darkness of strong print, near which nothing is changed.</summary>
     private const float Strong = 0.5f;
 
@@ -67,6 +75,7 @@ internal static class FaintPrint
         // show-through too. The levels go down with it, to 0.73 at 150 dpi.
         float k = (float)(0.6 + 0.4 * Math.Clamp((dpi - 75) / 225.0, 0, 1));
         float markFrom = MarkFrom * k, markBlack = MarkBlack * k, gateFrom = GateFrom * k, gateFull = GateFull * k;
+        float readableFrom = ReadableFrom * k, readableFull = ReadableFull * k;
 
         float[] bg = Box(Min(darkness, w, h, Px(Background)), w, h, Px(Background));
         int n = w * h;
@@ -98,7 +107,8 @@ internal static class FaintPrint
                 if (near[i] > 0 || rule[i] > 0 || local[i] >= Sparse || mark[i] <= SoftFrom)
                     continue;
                 double t = Math.Clamp((mark[i] - SoftFrom) / (SoftBlack - SoftFrom), 0, 1);
-                limit[i] = (byte)Math.Round(255 * (1 - Math.Pow(t, 0.8)));
+                float faintness = 1 - Math.Clamp((peak[i] - readableFrom) / (readableFull - readableFrom), 0, 1);
+                limit[i] = (byte)Math.Round(255 * (1 - Math.Pow(t, 0.8) * faintness));
             }
 
             return limit;
@@ -111,7 +121,8 @@ internal static class FaintPrint
                 continue;
             float ramp = Math.Clamp((mark[i] - markFrom) / (markBlack - markFrom), 0, 1);
             float gate = Math.Clamp((peak[i] - gateFrom) / (gateFull - gateFrom), 0, 1);
-            limit[i] = (byte)Math.Round(255 * (1 - ramp * gate));
+            float faintness = 1 - Math.Clamp((peak[i] - readableFrom) / (readableFull - readableFrom), 0, 1);
+            limit[i] = (byte)Math.Round(255 * (1 - ramp * gate * faintness));
         }
 
         return limit;

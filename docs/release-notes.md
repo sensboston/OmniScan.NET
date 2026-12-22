@@ -1,3 +1,8 @@
+**What's new in 1.3.2**
+
+- **Remove paper color no longer blackens text of a light toner in patches**: print that reads by itself
+  (a light toner, a gray font) is left as it is; only faint print is made darker.
+
 **What's new in 1.3.1**
 
 - **Remove paper color works in Grayscale with scanners that send gray with a palette** (for example
