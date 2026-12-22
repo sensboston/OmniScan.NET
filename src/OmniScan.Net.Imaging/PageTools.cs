@@ -160,15 +160,29 @@ public static class PageTools
     /// <summary>
     /// The darkest print of the sheet becomes black even when it is not (a light toner, a pale copy), as
     /// auto levels do: the black level goes up to the print's darkest share of the paper's brightness
-    /// (found at <see cref="DarkestShare"/> of the print), but never above this.
+    /// (found at <see cref="DarkestShare"/> of the sheet), but never above this.
     /// </summary>
-    private const double InkBlackMax = 0.5;
+    private const double InkBlackMax = 0.6;
 
-    /// <summary>Share of the print (pixels below <see cref="PrintBelow"/>) darker than its own black level.</summary>
-    private const double DarkestShare = 0.02;
+    /// <summary>Share of the whole sheet left darker than its black level (made black), as auto levels clip.</summary>
+    private const double DarkestShare = 0.006;
 
     /// <summary>Brightness relative to the paper below which a pixel counts as print, for the black level.</summary>
     private const double PrintBelow = 0.7;
+
+    /// <summary>
+    /// For a print as pale as it gets (black level at <see cref="InkBlackMax"/>) the levels are set as
+    /// auto levels do: straight (no extra weight to the middle grays), white only from this share of the
+    /// paper's brightness on, so that light strokes and a stamp in gray stay. From <see cref="PaleFrom"/> on,
+    /// in proportion.
+    /// </summary>
+    private const double PalePaperWhite = 0.98;
+
+    /// <summary>
+    /// Black level from which a print counts as pale. Below it (usual print, a little gray) only the black
+    /// level moves: the white stays at <see cref="PaperWhite"/>, so that show-through and tints still go.
+    /// </summary>
+    private const double PaleFrom = 0.3;
 
     /// <summary>A little more weight to the middle grays, so that tinted panels and drawings stay readable.</summary>
     private const double MidGray = 1.15;
@@ -297,7 +311,7 @@ public static class PageTools
 
         if (print < relative.Length / 1000)
             return InkBlack;
-        long target = (long)(print * DarkestShare), seen = 0;
+        long target = (long)(relative.Length * DarkestShare), seen = 0;
         int bin = 0;
         for (; bin < Bins && seen + counts[bin] <= target; bin++)
             seen += counts[bin];
@@ -318,8 +332,10 @@ public static class PageTools
     /// <summary>Brightness relative to the paper (1 = paper) to an output level, as a copier sets it.</summary>
     private static byte Level(double relative, double inkBlack)
     {
-        double t = Math.Clamp((relative - inkBlack) / (PaperWhite - inkBlack), 0, 1);
-        return (byte)Math.Round(Math.Pow(t, MidGray) * 255);
+        double pale = Math.Clamp((inkBlack - PaleFrom) / (InkBlackMax - PaleFrom), 0, 1);
+        double paperWhite = PaperWhite + (PalePaperWhite - PaperWhite) * pale, midGray = MidGray + (1 - MidGray) * pale;
+        double t = Math.Clamp((relative - inkBlack) / (paperWhite - inkBlack), 0, 1);
+        return (byte)Math.Round(Math.Pow(t, midGray) * 255);
     }
 
     /// <summary>Share of a sheet that is its paper, at least (a photo is rarely so much of one even color).</summary>

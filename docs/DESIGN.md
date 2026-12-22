@@ -102,7 +102,8 @@ scan is saved as pictures, one file per photo. Declined, the page card follows a
 pages printed on colored paper get a white background. A flatbed lights the sheet evenly, so the paper
 has one color all over: it is found once (the most common light color of the sheet) and every pixel is
 taken relative to it, then set like a copier does (near the paper: white, the rest stretched; the black
-level follows the darkest print of the sheet, so a light toner comes out black too). Unlike a
+level follows the darkest print of the sheet, as auto levels do, and a pale print gets straight levels with
+white only near the paper, so a light toner comes out black and its light strokes stay). Unlike a
 background estimated piece by piece, this keeps large tinted panels (a heading on a dark band). On
 clearly colored paper the result is gray: under yellow paper blue and black print look the same, so
 its colors cannot be told, and the channels are mixed in the measure the paper reflects them; paper
