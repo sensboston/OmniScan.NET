@@ -120,4 +120,21 @@ public sealed class FaintPrintTests
         Assert.True(levels.Max() - levels.Min() <= 12, string.Join(",", levels));
         Assert.True(levels.Min() > 60, string.Join(",", levels));
     }
+
+    [Fact]
+    public void PalePrint_GetsAutoLevels_ItsDarkestBecomesBlack()
+    {
+        // A light toner: text at 130 on paper at 244, nothing darker on the sheet.
+        Pix pix = Pix.Create(900, 600, 8);
+        pix.SetResolution(Dpi, Dpi);
+        for (int y = 0; y < pix.Height; y++)
+            for (int x = 0; x < pix.Width; x++)
+                pix.SetPixel(x, y, y % 40 < 12 && x > 50 && x < 850 && (x / 9) % 3 != 0 ? 130u : 244u);
+
+        Pix white = PageTools.WhitenPaper(pix);
+        white.GetPixel(100, 5, out uint text);
+        white.GetPixel(100, 30, out uint paper);
+        Assert.True(text < 40, $"text {text}");
+        Assert.True(paper > 245, $"paper {paper}");
+    }
 }

@@ -1,3 +1,10 @@
+**What's new in 1.3.3**
+
+- **Remove paper color sets the levels of a pale print**: the darkest print of a light toner or a pale
+  copy becomes black, as auto levels do, so the text is clear, not washed out. Usual dark print is as before.
+- In Grayscale a colored stamp or signature is as light as the paper and can fade with it: scan documents
+  with stamps in Color.
+
 **What's new in 1.3.2**
 
 - **Remove paper color no longer blackens text of a light toner in patches**: print that reads by itself
