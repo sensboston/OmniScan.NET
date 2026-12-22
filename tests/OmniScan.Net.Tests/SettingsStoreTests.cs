@@ -36,6 +36,7 @@ public sealed class SettingsStoreTests
             AutoCrop = false,
             SplitPhotos = false,
             Deskew = false,
+            WhitePaper = true,
             AutoContinueSeconds = 25,
             CheckUpdates = false,
             UpdateChecked = new System.DateTime(2026, 11, 25, 22, 47, 32, System.DateTimeKind.Utc),
@@ -59,6 +60,7 @@ public sealed class SettingsStoreTests
         Assert.False(loaded.AutoCrop);
         Assert.False(loaded.SplitPhotos);
         Assert.False(loaded.Deskew);
+        Assert.True(loaded.WhitePaper);
         Assert.Equal(25, loaded.AutoContinueSeconds);
         Assert.False(loaded.CheckUpdates);
         Assert.Equal(new System.DateTime(2026, 11, 25, 22, 47, 32, System.DateTimeKind.Utc), loaded.UpdateChecked);

@@ -98,7 +98,7 @@ layout, but as large as a page), the bar offers the image format chosen last (JP
 a preview the frames are shown for the scan; after the first page, that page is dropped and the same
 scan is saved as pictures, one file per photo. Declined, the page card follows as usual. Once per run.
 
-**Colored paper** (a checkbox that is off at every start, disabled for black & white): sheets and PDF
+**Colored paper** ("Remove paper color", a checkbox kept between runs, disabled for black & white): sheets and PDF
 pages printed on colored paper get a white background. A flatbed lights the sheet evenly, so the paper
 has one color all over: it is found once (the most common light color of the sheet) and every pixel is
 taken relative to it, then set like a copier does (near the paper: white, the rest stretched; the black

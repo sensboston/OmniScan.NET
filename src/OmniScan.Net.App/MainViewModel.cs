@@ -706,18 +706,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    private bool _whitePaper;
-
     /// <summary>
-    /// Paper of any color made white on sheets and PDF pages. Off at every start: left on, it would wash
-    /// out the colored panels of the next bill.
+    /// Paper of any color made white on documents and PDF pages, kept between runs (photos are recognized
+    /// and left alone, so it may stay on).
     /// </summary>
     public bool WhitePaper
     {
-        get => _whitePaper;
+        get => _settings.WhitePaper;
         set
         {
-            if (!Set(ref _whitePaper, value))
+            if (!SetSetting(_settings.WhitePaper, value, v => _settings.WhitePaper = v))
                 return;
             _ = RedrawPreviewAsync();
             _ = ApplyWhitePaperAsync(value);
@@ -1486,7 +1484,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _useRestored = true;
 
     /// <summary>The last PDF has pages redrawn by the online service: the choice between those and ours is shown.</summary>
-    public bool HasRestored => _restoredPdf is { } r && _lastPdf is { } last && last.Path == r.Path && _whitePaper;
+    public bool HasRestored => _restoredPdf is { } r && _lastPdf is { } last && last.Path == r.Path && _settings.WhitePaper;
 
     /// <summary>The last PDF holds the pages redrawn by the online service (on) or the pages as made here (off).</summary>
     public bool UseRestored

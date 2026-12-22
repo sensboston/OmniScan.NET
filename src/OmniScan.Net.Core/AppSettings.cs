@@ -29,6 +29,9 @@ public sealed class AppSettings
     /// <summary>Straighten: deskew, and turn upright by the text when that is certain.</summary>
     public bool Deskew { get; set; } = true;
 
+    /// <summary>Remove paper color: the paper of documents made white (photos are left as they are).</summary>
+    public bool WhitePaper { get; set; }
+
     /// <summary>Store receipts on the glass are saved under their own name (<c>rcpt_005.jpg</c>).</summary>
     public bool DetectReceipts { get; set; }
 
