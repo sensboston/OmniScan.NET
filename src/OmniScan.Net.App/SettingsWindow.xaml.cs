@@ -150,6 +150,7 @@ public partial class SettingsWindow : Window
         _model = model;
         DataContext = model;
         InitializeComponent();
+        MarkSelectedTab();
         // A PasswordBox does not bind: the key goes in here and comes out in OnKeyChanged.
         KeyBox.Password = model.Assist.Key;
         Loaded += (_, _) =>
@@ -187,6 +188,25 @@ public partial class SettingsWindow : Window
         KeyBox.Clear();
         KeyBox.Focus();
     }
+
+    /// <summary>
+    /// The selected tab in the accent color (the theme's own tabs tell it only by a thin line), keeping
+    /// the theme's look: the style is made in code on the theme's own, which differs by system.
+    /// </summary>
+    private void MarkSelectedTab()
+    {
+        Style style = new(typeof(System.Windows.Controls.TabItem), TryFindResource(typeof(System.Windows.Controls.TabItem)) as Style);
+        Trigger selected = new() { Property = System.Windows.Controls.TabItem.IsSelectedProperty, Value = true };
+        selected.Setters.Add(new Setter(ForegroundProperty, new DynamicResourceExtension("AccentTextFillColorPrimaryBrush")));
+        selected.Setters.Add(new Setter(FontWeightProperty, FontWeights.SemiBold));
+        style.Triggers.Add(selected);
+        foreach (object item in Tabs.Items)
+        {
+            if (item is System.Windows.Controls.TabItem tab)
+                tab.Style = style;
+        }
+    }
+
 
     private void OnKeyChanged(object sender, RoutedEventArgs e) => _model.Assist.Key = KeyBox.Password;
 
