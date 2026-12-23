@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Documents;
 using OmniScan.Net.Core;
 
 namespace OmniScan.Net.App;
@@ -190,20 +191,31 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
-    /// The selected tab in the accent color (the theme's own tabs tell it only by a thin line), keeping
-    /// the theme's look: the style is made in code on the theme's own, which differs by system.
+    /// The selected tab's header on the accent color (the theme's own tabs tell it only by a thin line):
+    /// each header text is put in a rounded box filled while its tab is selected, the theme's look kept.
     /// </summary>
     private void MarkSelectedTab()
     {
-        Style style = new(typeof(System.Windows.Controls.TabItem), TryFindResource(typeof(System.Windows.Controls.TabItem)) as Style);
-        Trigger selected = new() { Property = System.Windows.Controls.TabItem.IsSelectedProperty, Value = true };
-        selected.Setters.Add(new Setter(ForegroundProperty, new DynamicResourceExtension("AccentTextFillColorPrimaryBrush")));
-        selected.Setters.Add(new Setter(FontWeightProperty, FontWeights.SemiBold));
-        style.Triggers.Add(selected);
+        System.Windows.Data.Binding selected = new(nameof(System.Windows.Controls.TabItem.IsSelected))
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor,
+                typeof(System.Windows.Controls.TabItem), 1),
+        };
+        Style box = new(typeof(System.Windows.Controls.Border));
+        box.Setters.Add(new Setter(System.Windows.Controls.Border.PaddingProperty, new Thickness(10, 3, 10, 3)));
+        box.Setters.Add(new Setter(System.Windows.Controls.Border.CornerRadiusProperty, new CornerRadius(4)));
+        DataTrigger on = new() { Binding = selected, Value = true };
+        // The classic theme (before Windows 10) has no accent brushes: the system selection colors there.
+        bool fluent = TryFindResource("AccentFillColorDefaultBrush") is not null;
+        on.Setters.Add(new Setter(System.Windows.Controls.Border.BackgroundProperty,
+            new DynamicResourceExtension(fluent ? "AccentFillColorDefaultBrush" : SystemColors.HighlightBrushKey)));
+        on.Setters.Add(new Setter(TextElement.ForegroundProperty,
+            new DynamicResourceExtension(fluent ? "TextOnAccentFillColorPrimaryBrush" : SystemColors.HighlightTextBrushKey)));
+        box.Triggers.Add(on);
         foreach (object item in Tabs.Items)
         {
-            if (item is System.Windows.Controls.TabItem tab)
-                tab.Style = style;
+            if (item is System.Windows.Controls.TabItem { Header: string text } tab)
+                tab.Header = new System.Windows.Controls.Border { Style = box, Child = new System.Windows.Controls.TextBlock { Text = text } };
         }
     }
 
