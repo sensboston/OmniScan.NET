@@ -493,10 +493,16 @@ public static class PageTools
     public static double FindSkew(Pix page)
     {
         Pix binary = Binarize(page);
-        if (!binary.FindSkew(out float angle, out float conf) || conf < 3.0f || Math.Abs(angle) < 0.1f)
+        // Leptonica's own sweep covers 7 degrees each way: a slip put on the glass as it came lies
+        // further off than that. A wider sweep, the same steps.
+        if (!binary.FindSkewSweepAndSearch(out float angle, out float conf, 4, 2, SkewRange, 1.0f, 0.01f)
+            || conf < 3.0f || Math.Abs(angle) < 0.1f)
             return 0;
         return angle;
     }
+
+    /// <summary>How far each way the text lines of a page are looked for, degrees.</summary>
+    private const float SkewRange = 15.0f;
 
     /// <summary>Rotates by a small angle (degrees, clockwise positive) keeping the size, filling with white.</summary>
     public static Pix RotateSmall(Pix page, double degrees) =>
