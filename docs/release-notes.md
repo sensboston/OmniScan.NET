@@ -1,10 +1,12 @@
-**What's new in 1.3.4**
+**What's new in 1.3.5**
 
-- **Remove paper color** works on PDF pages, in Grayscale with any scanner and sets clean levels: pale
-  print comes out black and clear. The option is now remembered.
-- **Faint print** (dot-matrix invoices, carbon copies, faded receipts) is made darker.
-- **With an OpenAI key**, faint print the program cannot make readable is redrawn sharp in the background;
-  **AI result** on the preview switches back to the scan. See [Online services](https://github.com/sensboston/OmniScan.NET/blob/main/docs/ASSIST.md).
+- **Enhance** — a new checkbox: clear contrast for documents, photos and stickers. **Remove paper color**
+  keeps stamps and colored marks in their colors.
+- **Which way up** is decided by reading the page for Cyrillic, Greek and Asian text (Windows 10 and 11).
+- **Straighten** fixes pages laid up to 15 degrees off; a crooked colored receipt still gets white paper.
+- **Separate photos**: frames fit photos lying close together or against the glass edge, in the preview too.
+- **Turning photos** with an online service is faster.
+- The preview follows the Color list and the checkboxes at once; the selected tab in Settings stands out.
 
 **Downloads**
 
