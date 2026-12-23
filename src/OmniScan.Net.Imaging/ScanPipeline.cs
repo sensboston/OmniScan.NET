@@ -14,8 +14,9 @@ namespace OmniScan.Net.Imaging;
 /// Sheets and pages printed on colored paper get a white background (photos and stickers keep their colors).
 /// </param>
 /// <param name="Receipts">Slips full of text lines are marked as store receipts (<see cref="CutFrame.Receipt"/>).</param>
+/// <param name="Enhance">Auto contrast on every image saved (documents, photos, stickers), see <see cref="PageTools.Enhance"/>.</param>
 public sealed record PipelineOptions(bool AutoCrop, bool SplitPhotos, bool Deskew, bool AutoOrient, bool Stickers = false,
-    bool WhitePaper = false, bool Receipts = false)
+    bool WhitePaper = false, bool Receipts = false, bool Enhance = false)
 {
     public static readonly PipelineOptions None = new(false, false, false, false);
     public static readonly PipelineOptions All = new(true, true, true, true);
@@ -112,17 +113,21 @@ public static class ScanPipeline
         if (frames.Count == 0)
         {
             Pix whole = options.WhitePaper ? PageTools.WhitenBedPaper(page) : page;
+            if (options.Enhance)
+                whole = PageTools.Enhance(whole);
             if (options.Deskew)
                 whole = PageTools.RotateSmall(whole, PageTools.FindSkew(whole));
             if (options.AutoOrient && PageTools.FindTextRotation(whole) is int turn and not 0)
                 whole = FrameCodec.Rotate(whole, turn);
-            return new PipelineResult(options with { WhitePaper = false } == PipelineOptions.None ? PageKind.Document : PageKind.Empty, [whole], []);
+            return new PipelineResult(options with { WhitePaper = false, Enhance = false } == PipelineOptions.None ? PageKind.Document : PageKind.Empty, [whole], []);
         }
 
         // Stickers are looked for on a copy without the dark band along the edges of the glass, which
         // would otherwise join a sticker lying close to it.
         Pix shapes = options.Stickers ? WithoutGlassEdge(page) : page;
         List<Pix> images = frames.Select(f => f.Kind == ItemKind.Photo ? CutPhoto(page, shapes, f, options) : CutSheet(page, f, options)).ToList();
+        if (options.Enhance)
+            images = images.Select(PageTools.Enhance).ToList();
         PageKind kind = frames.Count > 1 ? PageKind.Photos : frames[0].Kind == ItemKind.Photo ? PageKind.Photo : PageKind.Document;
         return new PipelineResult(kind, images, frames);
     }

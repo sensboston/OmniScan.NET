@@ -277,12 +277,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
         set
         {
             if (SetSetting(_settings.ColorMode, value, v => _settings.ColorMode = v))
+            {
                 OnPropertyChanged(nameof(CanWhitePaper));
+                OnPropertyChanged(nameof(CanEnhance));
+            }
         }
     }
 
     /// <summary>Black &amp; white has no paper color to remove.</summary>
     public bool CanWhitePaper => ColorMode != ColorMode.BlackWhite;
+
+    /// <summary>Black &amp; white has no levels to stretch.</summary>
+    public bool CanEnhance => ColorMode != ColorMode.BlackWhite;
 
     public OutputFormat Format
     {
@@ -442,10 +448,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         BeginBusy(Strings.ProcessingBusy);
         try
         {
-            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper;
+            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
             (PdfPage page, BitmapSource thumb, BitmapSource full) = await Task.Run(() =>
             {
-                PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white).Page!;
+                PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white, enhance: enhance).Page!;
                 return (p, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)));
             });
 
@@ -718,7 +724,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (!SetSetting(_settings.WhitePaper, value, v => _settings.WhitePaper = v))
                 return;
             _ = RedrawPreviewAsync();
-            _ = ApplyWhitePaperAsync(value);
+            _ = ApplyProcessingAsync();
+        }
+    }
+
+    /// <summary>Auto contrast on everything saved, kept between runs; applied right away like Remove paper color.</summary>
+    public bool Enhance
+    {
+        get => _settings.Enhance;
+        set
+        {
+            if (!SetSetting(_settings.Enhance, value, v => _settings.Enhance = v))
+                return;
+            _ = RedrawPreviewAsync();
+            _ = ApplyProcessingAsync();
         }
     }
 
@@ -726,16 +745,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private (ScannedFrame Frame, SaveOptions Options)? _lastScan;
 
     /// <summary>
-    /// "Remove paper color" works on what is on screen right away: the PDF pages scanned so far, or the
-    /// files of the last scan (made again from that scan, without scanning again).
+    /// "Remove paper color" and "Enhance" work on what is on screen right away: the PDF pages scanned so
+    /// far, or the files of the last scan (made again from that scan, without scanning again).
     /// </summary>
-    private async Task ApplyWhitePaperAsync(bool whitePaper)
+    private async Task ApplyProcessingAsync()
     {
         if (IsBusy)
             return;
+        bool whitePaper = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
         if (Session.HasPages)
         {
-            await Session.SetWhitePaperAsync(whitePaper);
+            await Session.SetProcessingAsync(whitePaper, enhance);
             return;
         }
 
@@ -743,7 +763,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         // often switched only after looking at the result).
         if (_lastPdf is { } pdf && _lastSavedFile == pdf.Path && File.Exists(pdf.Path))
         {
-            await RedoLastPdfAsync(pdf.Path, pdf.Pages, pdf.Started, whitePaper);
+            await RedoLastPdfAsync(pdf.Path, pdf.Pages, pdf.Started, whitePaper, enhance);
             return;
         }
 
@@ -765,7 +785,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             SaveOptions options = last.Options with
             {
                 Date = DateTime.Now,
-                Processing = last.Options.Processing with { WhitePaper = whitePaper },
+                Processing = last.Options.Processing with { WhitePaper = whitePaper, Enhance = enhance },
                 GuessContent = false,
                 GuessStickers = false,
             };
@@ -781,7 +801,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    private async Task RedoLastPdfAsync(string path, PdfPage[] pages, DateTime started, bool whitePaper)
+    private async Task RedoLastPdfAsync(string path, PdfPage[] pages, DateTime started, bool whitePaper, bool enhance)
     {
         BeginBusy(Strings.ProcessingBusy);
         try
@@ -794,7 +814,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             PdfPage[] source = restored ? _restoredPdf!.Value.Ours : pages;
             (PdfPage[] redone, BitmapSource view) = await Task.Run(() =>
             {
-                PdfPage[] p = source.Select(page => PdfPages.WithWhitePaper(page, whitePaper)).ToArray();
+                PdfPage[] p = source.Select(page => PdfPages.With(page, whitePaper, enhance)).ToArray();
                 if (restored)
                     _restoredPdf = _restoredPdf!.Value with { Ours = p.Select((page, i) => whitePaper ? page : source[i]).ToArray() };
                 if (restored && whitePaper && _useRestored)
@@ -1091,9 +1111,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     /// <summary>The processing switches as they apply to the chosen format: a PDF is never split or cropped.</summary>
     private PipelineOptions EffectiveProcessing() =>
-        IsPdf ? new PipelineOptions(false, false, Deskew, Deskew, WhitePaper: WhitePaper && CanWhitePaper)
+        IsPdf ? new PipelineOptions(false, false, Deskew, Deskew, WhitePaper: WhitePaper && CanWhitePaper, Enhance: Enhance && CanEnhance)
         : new PipelineOptions(AutoCrop, SplitPhotos, Deskew, Deskew, Stickers: Stickers && IsPng, WhitePaper: WhitePaper && CanWhitePaper,
-            Receipts: _settings.DetectReceipts);
+            Receipts: _settings.DetectReceipts, Enhance: Enhance && CanEnhance);
 
     /// <summary>
     /// Scans one PDF page (or the replacement of a page). An automatic scan that finds the same sheet as
@@ -1120,10 +1140,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             BeginBusy(Strings.ProcessingBusy);
             int rotation = frame.DeviceRotation ?? Rotation;
             PdfPage? previous = automatic && !Session.HasReplaceTarget ? Session.LastPage : null;
-            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, guessPhotos = WantPhotosGuess;
+            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance, guessPhotos = WantPhotosGuess;
             (PdfPage? page, PageCheck check, BitmapSource? thumb, BitmapSource? full, bool photos) = await Task.Run(() =>
             {
-                (PdfPage? p, PageCheck c) = PdfPages.Make(frame, rotation, deskew, orient, previous, whitePaper: white);
+                (PdfPage? p, PageCheck c) = PdfPages.Make(frame, rotation, deskew, orient, previous, whitePaper: white, enhance: enhance);
                 return p is null
                     ? (p, c, (BitmapSource?)null, (BitmapSource?)null, false)
                     : (p, c, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)),
@@ -1253,10 +1273,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (options is null)
             {
-                bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper;
+                bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
                 (PdfPage page, BitmapSource thumb, BitmapSource full) = await Task.Run(() =>
                 {
-                    PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white).Page!;
+                    PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white, enhance: enhance).Page!;
                     return (p, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)));
                 });
                 Session.Put(page, thumb);

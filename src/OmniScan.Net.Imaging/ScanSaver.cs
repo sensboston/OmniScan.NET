@@ -141,6 +141,8 @@ public static class ScanSaver
         bool stickers = guessStickers && content != ContentKind.Document && ScanPipeline.LooksLikeStickers(page);
         // The preview shows white paper when that is asked for (the frames are found on the scan as it is).
         Pix shown = processing.WhitePaper ? PageTools.WhitenBedPaper(page) : page;
+        if (processing.Enhance)
+            shown = PageTools.Enhance(shown);
         return new PreviewResult(PreviewWithOutlines(shown, []), frames.Select(f => f.Normalize(page.Width)).ToList(), content, stickers);
     }
 

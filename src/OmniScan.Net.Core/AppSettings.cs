@@ -32,6 +32,9 @@ public sealed class AppSettings
     /// <summary>Remove paper color: the paper of documents made white (photos are left as they are).</summary>
     public bool WhitePaper { get; set; }
 
+    /// <summary>Enhance: auto contrast on everything saved (documents, photos, stickers).</summary>
+    public bool Enhance { get; set; }
+
     /// <summary>Store receipts on the glass are saved under their own name (<c>rcpt_005.jpg</c>).</summary>
     public bool DetectReceipts { get; set; }
 

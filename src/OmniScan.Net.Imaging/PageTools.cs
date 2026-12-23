@@ -157,32 +157,8 @@ public static class PageTools
     /// <summary>Up to this share of the paper's brightness, a pixel is black.</summary>
     private const double InkBlack = 0.08;
 
-    /// <summary>
-    /// The darkest print of the sheet becomes black even when it is not (a light toner, a pale copy), as
-    /// auto levels do: the black level goes up to the print's darkest share of the paper's brightness
-    /// (found at <see cref="DarkestShare"/> of the sheet), but never above this.
-    /// </summary>
-    private const double InkBlackMax = 0.6;
-
-    /// <summary>Share of the whole sheet left darker than its black level (made black), as auto levels clip.</summary>
-    private const double DarkestShare = 0.006;
-
-    /// <summary>Brightness relative to the paper below which a pixel counts as print, for the black level.</summary>
-    private const double PrintBelow = 0.7;
-
-    /// <summary>
-    /// For a print as pale as it gets (black level at <see cref="InkBlackMax"/>) the levels are set as
-    /// auto levels do: straight (no extra weight to the middle grays), white only from this share of the
-    /// paper's brightness on, so that light strokes and a stamp in gray stay. From <see cref="PaleFrom"/> on,
-    /// in proportion.
-    /// </summary>
-    private const double PalePaperWhite = 0.98;
-
-    /// <summary>
-    /// Black level from which a print counts as pale. Below it (usual print, a little gray) only the black
-    /// level moves: the white stays at <see cref="PaperWhite"/>, so that show-through and tints still go.
-    /// </summary>
-    private const double PaleFrom = 0.3;
+    /// <summary>Channels this far apart (max - min) make a colored mark, left out of the faint print darkening.</summary>
+    private const int ColoredMark = 48;
 
     /// <summary>A little more weight to the middle grays, so that tinted panels and drawings stay readable.</summary>
     private const double MidGray = 1.15;
@@ -228,8 +204,6 @@ public static class PageTools
             }
         });
 
-        double inkBlack = InkBlackOf(relative);
-
         float[] darkness = new float[w * h];
         for (int i = 0; i < darkness.Length; i++)
             darkness[i] = Math.Clamp(1 - relative[i], 0, 1);
@@ -239,7 +213,7 @@ public static class PageTools
 
         if (sheet.Depth == 32 && !colored)
         {
-            byte[] lr = Levels(paper.R, inkBlack), lg = Levels(paper.G, inkBlack), lb = Levels(paper.B, inkBlack);
+            byte[] lr = Levels(paper.R), lg = Levels(paper.G), lb = Levels(paper.B);
             Pix color = Pix.Create(w, h, 32);
             color.SetResolution(sheet.XRes, sheet.YRes);
             uint[] dst = color.Data;
@@ -249,7 +223,9 @@ public static class PageTools
                 for (int x = 0; x < w; x++)
                 {
                     uint p = src[y * swpl + x];
-                    byte l = limit[y * w + x];
+                    // A colored mark (a stamp, a signature in blue ink) is not faint print: its colors stay.
+                    int pr = (int)(p >> 24), pg = (int)((p >> 16) & 0xff), pb = (int)((p >> 8) & 0xff);
+                    byte l = Math.Max(pr, Math.Max(pg, pb)) - Math.Min(pr, Math.Min(pg, pb)) >= ColoredMark ? (byte)255 : limit[y * w + x];
                     dst[y * cwpl + x] = ((uint)Math.Min(lr[p >> 24], l) << 24) | ((uint)Math.Min(lg[(p >> 16) & 0xff], l) << 16)
                                         | ((uint)Math.Min(lb[(p >> 8) & 0xff], l) << 8);
                 }
@@ -267,7 +243,7 @@ public static class PageTools
             for (int x = 0; x < w; x++)
             {
                 int i = y * w + x;
-                g[y * gwpl + (x >> 2)] |= (uint)Math.Min(Level(relative[i], inkBlack), limit[i]) << (24 - 8 * (x & 3));
+                g[y * gwpl + (x >> 2)] |= (uint)Math.Min(Level(relative[i]), limit[i]) << (24 - 8 * (x & 3));
             }
         });
 
@@ -283,39 +259,90 @@ public static class PageTools
         return t;
     }
 
-    private static byte[] Levels(int paper, double inkBlack)
+    private static byte[] Levels(int paper)
     {
         byte[] t = new byte[256];
         for (int v = 0; v < 256; v++)
-            t[v] = Level((double)v / Math.Max(1, paper), inkBlack);
+            t[v] = Level((double)v / Math.Max(1, paper));
         return t;
     }
 
+    /// <summary>Share of the image left darker than the new black, and lighter than the new white (auto contrast).</summary>
+    private const double EnhanceClipDark = 0.005, EnhanceClipLight = 0.001;
+
+    /// <summary>A range of levels narrower than this is a blank or flat image: it is not stretched.</summary>
+    private const int EnhanceMinRange = 32;
+
     /// <summary>
-    /// The black level of a sheet: <see cref="InkBlack"/> for print as dark as usual, higher for a pale one
-    /// (see <see cref="InkBlackMax"/>). Too little print to tell (an almost empty sheet) keeps the usual.
+    /// "Enhance": auto contrast, as a photo editor does it. The darkest levels of the image become black
+    /// and the lightest white, the rest stretched straight in between, all channels together (so colors
+    /// keep their hue: a blue stamp stays blue, a sepia print stays sepia). Gray and color images;
+    /// black and white is returned as it is. The alpha of a cut-out shape is kept.
     /// </summary>
-    private static double InkBlackOf(float[] relative)
+    public static Pix Enhance(Pix image)
     {
-        const int Bins = 512;
-        int[] counts = new int[Bins];
-        long print = 0;
-        foreach (float r in relative)
+        if (image.Depth is not (8 or 32) || image.Colormap is not null)
+            return image;
+        int w = image.Width, h = image.Height, wpl = image.Wpl;
+        uint[] data = image.Data;
+        bool color = image.Depth == 32;
+        long[] counts = new long[256];
+        long total = 0;
+        for (int y = 0; y < h; y++)
         {
-            if (r < PrintBelow)
+            for (int x = 0; x < w; x++)
             {
-                counts[Math.Clamp((int)(r * Bins), 0, Bins - 1)]++;
-                print++;
+                uint p = data[y * wpl + (color ? x : x >> 2)];
+                if (color)
+                {
+                    if (image.Spp == 4 && (p & 0xff) == 0)
+                        continue;   // transparent around a sticker
+                    counts[p >> 24]++;
+                    counts[(p >> 16) & 0xff]++;
+                    counts[(p >> 8) & 0xff]++;
+                    total += 3;
+                }
+                else
+                {
+                    counts[(p >> (24 - 8 * (x & 3))) & 0xff]++;
+                    total++;
+                }
             }
         }
 
-        if (print < relative.Length / 1000)
-            return InkBlack;
-        long target = (long)(relative.Length * DarkestShare), seen = 0;
-        int bin = 0;
-        for (; bin < Bins && seen + counts[bin] <= target; bin++)
-            seen += counts[bin];
-        return Math.Clamp((double)bin / Bins, InkBlack, InkBlackMax);
+        if (total == 0)
+            return image;
+        int low = 0, high = 255;
+        for (long seen = 0; low < 255 && seen + counts[low] <= total * EnhanceClipDark; low++)
+            seen += counts[low];
+        for (long seen = 0; high > 0 && seen + counts[high] <= total * EnhanceClipLight; high--)
+            seen += counts[high];
+        if (high - low < EnhanceMinRange || (low == 0 && high == 255))
+            return image;
+
+        byte[] map = new byte[256];
+        for (int v = 0; v < 256; v++)
+            map[v] = (byte)Math.Clamp((int)Math.Round((v - low) * 255.0 / (high - low)), 0, 255);
+        Pix result = Pix.Copy(null, image);
+        uint[] dst = result.Data;
+        System.Threading.Tasks.Parallel.For(0, h, y =>
+        {
+            for (int x = 0; x < w; x++)
+            {
+                int i = y * wpl + (color ? x : x >> 2);
+                uint p = dst[i];
+                if (color)
+                {
+                    dst[i] = ((uint)map[p >> 24] << 24) | ((uint)map[(p >> 16) & 0xff] << 16) | ((uint)map[(p >> 8) & 0xff] << 8) | (p & 0xff);
+                }
+                else
+                {
+                    int shift = 24 - 8 * (x & 3);
+                    dst[i] = (p & ~(0xffu << shift)) | ((uint)map[(p >> shift) & 0xff] << shift);
+                }
+            }
+        });
+        return result;
     }
 
     /// <summary>
@@ -330,12 +357,10 @@ public static class PageTools
     public static Pix WhitenBedPaper(Pix page, out FaintArea? faint) => WhitenPaper(page, out faint, BedAnalyzer.Analyze(page).Content);
 
     /// <summary>Brightness relative to the paper (1 = paper) to an output level, as a copier sets it.</summary>
-    private static byte Level(double relative, double inkBlack)
+    private static byte Level(double relative)
     {
-        double pale = Math.Clamp((inkBlack - PaleFrom) / (InkBlackMax - PaleFrom), 0, 1);
-        double paperWhite = PaperWhite + (PalePaperWhite - PaperWhite) * pale, midGray = MidGray + (1 - MidGray) * pale;
-        double t = Math.Clamp((relative - inkBlack) / (paperWhite - inkBlack), 0, 1);
-        return (byte)Math.Round(Math.Pow(t, midGray) * 255);
+        double t = Math.Clamp((relative - InkBlack) / (PaperWhite - InkBlack), 0, 1);
+        return (byte)Math.Round(Math.Pow(t, MidGray) * 255);
     }
 
     /// <summary>Share of a sheet that is its paper, at least (a photo is rarely so much of one even color).</summary>
