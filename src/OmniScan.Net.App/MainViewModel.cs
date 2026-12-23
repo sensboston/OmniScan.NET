@@ -1045,6 +1045,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
 
             BeginBusy(Strings.ProcessingBusy);
+            KeepFrame(frame, preview);
 
             // A frame from another computer comes with the rotation configured there for its scanner.
             if (frame.DeviceRotation is int remoteRotation)
@@ -1716,6 +1717,26 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     private string TextLanguage => Localization.Resolve(_settings.Language);
+
+    /// <summary>
+    /// For testing: with OMNISCAN_KEEP_FRAMES set to a folder, every frame from the scanner (previews too)
+    /// is written there as it came, to look at what the processing was given.
+    /// </summary>
+    private static void KeepFrame(ScannedFrame frame, bool preview)
+    {
+        if (Environment.GetEnvironmentVariable("OMNISCAN_KEEP_FRAMES") is not { Length: > 0 } folder)
+            return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            string ext = frame.MediaType switch { "image/png" => ".png", "image/jpeg" => ".jpg", _ => ".bmp" };
+            string name = $"{DateTime.Now:yyyyMMdd_HHmmss}_{(preview ? "preview" : "scan")}_{frame.Dpi}{ext}";
+            File.WriteAllBytes(Path.Combine(folder, name), frame.Data);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 
     /// <summary>Languages written in other scripts than Latin: which way up their pages are is told by reading them.</summary>
     private static bool NotLatin(string language) =>

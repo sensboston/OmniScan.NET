@@ -73,6 +73,11 @@ public static class BedAnalyzer
         Pix small = page.Depth == 1 ? page.ConvertTo8(false) : page;
         if (k < 1f)
             small = small.ScaleAreaMap(k, k);
+        else if (small.Depth >= 8 && small.Colormap is null)
+            // A frame the scanner sent at 75 dpi (a preview) is sampled, not averaged as a scaled-down
+            // scan is: its speckles of dust and grain can join two pictures that lie close. A small median
+            // takes them out, as the averaging does.
+            small = small.MedianFilter(3, 3);
         double toFull = 1.0 / k;
 
         int w = small.Width, h = small.Height;
