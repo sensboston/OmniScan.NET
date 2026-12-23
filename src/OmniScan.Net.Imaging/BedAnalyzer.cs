@@ -61,6 +61,42 @@ public static class BedAnalyzer
     private const int RingInner = 6;         // px at 75 dpi: skip the dark strip at the glass edge
     private const int RingOuter = 22;
     private const int BorderClear = 12;      // px at 75 dpi (4 mm): the dark strips at the glass edges
+
+    private static bool TouchesClearedBorder(Group g, int w, int h) =>
+        g.X0 <= BorderClear + 1 || g.Y0 <= BorderClear + 1 || g.X1 >= w - BorderClear - 2 || g.Y1 >= h - BorderClear - 2;
+
+    /// <summary>
+    /// The angle of an object cut off by the cleared band along the glass edges: that cut is a straight
+    /// line along the glass, which would square the object's rectangle to the glass. Taken from the longest
+    /// side of its hull that does not lie in the band (degrees, as <see cref="Geometry.MinAreaRect"/> gives them),
+    /// or null when every long side does.
+    /// </summary>
+    private static double? AngleOffBorder(List<(double X, double Y)> hull, int w, int h)
+    {
+        const double band = BorderClear + 2;
+        bool InBand((double X, double Y) p) => p.X <= band || p.Y <= band || p.X >= w - 1 - band || p.Y >= h - 1 - band;
+        double longest = 0;
+        double? angle = null;
+        for (int i = 0; i < hull.Count; i++)
+        {
+            (double X, double Y) p = hull[i], q = hull[(i + 1) % hull.Count];
+            if (InBand(p) && InBand(q))
+                continue;
+            double length = Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y));
+            if (length <= longest)
+                continue;
+            double a = Math.Atan2(q.Y - p.Y, q.X - p.X);
+            while (a <= -Math.PI / 4)
+                a += Math.PI / 2;
+            while (a > Math.PI / 4)
+                a -= Math.PI / 2;
+            longest = length;
+            angle = a * 180 / Math.PI;
+        }
+
+        // A short side tells the angle badly: only a side of a fair length (a fifth of the object) counts.
+        return longest >= 0.2 * Math.Sqrt(Geometry.PolygonArea(hull)) ? angle : null;
+    }
     private const int GroupGap = 15;         // 5 mm
     private const int MinBlobArea = 40;      // px at 75 dpi: smaller is dust
     private const int EdgeLineThickness = 6; // px at 75 dpi (2 mm)
@@ -132,6 +168,8 @@ public static class BedAnalyzer
             if (hullArea <= 0)
                 continue;
             RotatedRect rect = Geometry.MinAreaRect(hull);
+            if (TouchesClearedBorder(g, w, h) && AngleOffBorder(hull, w, h) is double angle)
+                rect = Geometry.RectAt(hull, angle);
             PixelBox box = new((int)(g.X0 * toFull), (int)(g.Y0 * toFull), (int)Math.Ceiling(gw * toFull), (int)Math.Ceiling(gh * toFull));
             objects.Add(new BedObject(rect.Scale(toFull), box, Math.Min(1.0, inkCount / hullArea), gw * gh / bedArea));
             content = content is { } c ? c.Union(box) : box;

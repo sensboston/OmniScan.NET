@@ -131,6 +131,24 @@ internal static class Geometry
     /// Minimum-area enclosing rectangle of a convex hull (rotating calipers over hull edges).
     /// The angle is normalized to (-45, 45] degrees, so the object keeps its rough orientation.
     /// </summary>
+    /// <summary>The rectangle around the points at a given angle (degrees), as <see cref="MinAreaRect"/> makes them.</summary>
+    public static RotatedRect RectAt(IReadOnlyList<(double X, double Y)> points, double angleDegrees)
+    {
+        double angle = angleDegrees * Math.PI / 180, c = Math.Cos(angle), s = Math.Sin(angle);
+        double minU = double.MaxValue, maxU = double.MinValue, minV = double.MaxValue, maxV = double.MinValue;
+        foreach ((double X, double Y) t in points)
+        {
+            double u = t.X * c + t.Y * s, v = -t.X * s + t.Y * c;
+            minU = Math.Min(minU, u);
+            maxU = Math.Max(maxU, u);
+            minV = Math.Min(minV, v);
+            maxV = Math.Max(maxV, v);
+        }
+
+        double mu = (minU + maxU) / 2, mv = (minV + maxV) / 2;
+        return new RotatedRect(mu * c - mv * s, mu * s + mv * c, maxU - minU, maxV - minV, angleDegrees);
+    }
+
     public static RotatedRect MinAreaRect(IReadOnlyList<(double X, double Y)> hull)
     {
         if (hull.Count == 0)
