@@ -14,6 +14,7 @@ using System.Windows.Threading;
 using OmniScan.Net.Assist;
 using OmniScan.Net.Core;
 using OmniScan.Net.Imaging;
+using OmniScan.Net.Ocr;
 using OmniScan.Net.Remote;
 
 namespace OmniScan.Net.App;
@@ -93,6 +94,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _store = store;
         _settings = settings;
+        // The letter-shape guess of which way up a page is checked by reading it (see FindTextRotation).
+        PageTools.ReadingSays = (page, turn) => PageReader.ReadsBetterTurnedAsync(page, turn, TextLanguage).GetAwaiter().GetResult();
+        PageTools.ReadTurn = page => NotLatin(TextLanguage) && PageReader.IsAvailable
+            ? PageReader.ReadUprightAsync(page, TextLanguage).GetAwaiter().GetResult().Turn
+            : null;
         _imageFormat = settings.Format == OutputFormat.Pdf ? OutputFormat.Jpeg : settings.Format;
         AllSources = SourceOptions();
         AllColorModes = ColorModeOptions();
@@ -1707,6 +1713,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     private string TextLanguage => Localization.Resolve(_settings.Language);
+
+    /// <summary>Languages written in other scripts than Latin: which way up their pages are is told by reading them.</summary>
+    private static bool NotLatin(string language) =>
+        language.Split('-')[0].ToLowerInvariant() is "ru" or "uk" or "bg" or "el" or "ja" or "ko" or "zh";
 
     /// <summary>
     /// When reading shows that a page is still upside down or sideways (its letter shapes did not tell

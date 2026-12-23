@@ -508,10 +508,12 @@ public static class PageTools
     /// </summary>
     public static int? FindTextRotation(Pix page, float minConfidence = 8.0f)
     {
+        if (ReadTurn?.Invoke(page) is int byReading)
+            return byReading;
         Pix binary = Binarize(page);
         binary.OrientDetect(out float up, out float left, 0, 0);
         int decision = Pix.MakeOrientDecision(up, left, minConfidence, 0, 0);
-        return decision switch
+        int? turn = decision switch
         {
             L.L_TEXT_ORIENT_UP => 0,
             L.L_TEXT_ORIENT_LEFT => 90,
@@ -519,7 +521,27 @@ public static class PageTools
             L.L_TEXT_ORIENT_RIGHT => 270,
             _ => null,
         };
+
+        // The letter shapes are those of Latin text (ascenders above, descenders below): Cyrillic, whose
+        // small letters have mostly descenders, looks upside down to them, and Chinese or Japanese have
+        // neither. A turn is made only when reading the page does not say otherwise.
+        if (turn is int t and not 0 && ReadingSays?.Invoke(page, t) is bool better)
+            return better ? t : 0;
+        return turn;
     }
+
+    /// <summary>
+    /// Whether the page reads better turned (true), worse (false) or the reading cannot tell (null); set
+    /// by the program to the text recognition of Windows, which knows the scripts of the user's languages.
+    /// </summary>
+    public static Func<Pix, int, bool?>? ReadingSays { get; set; }
+
+    /// <summary>
+    /// Which way up a page is by reading it alone (clockwise turn; 0 when it cannot tell), set by the
+    /// program for users of other scripts than Latin: the letter shapes are no help there (upside-down
+    /// Cyrillic looks upright to them). Null from it: not for this user, the letter shapes decide.
+    /// </summary>
+    public static Func<Pix, int?>? ReadTurn { get; set; }
 
     internal static Pix Binarize(Pix page)
     {

@@ -167,6 +167,25 @@ public static class PageReader
             : (0, asIs);
     }
 
+    /// <summary>
+    /// Whether the page reads better turned by <paramref name="turn"/> than as it is (true), worse
+    /// (false), or the reading cannot tell (null: no text recognition, a script it does not read). By the
+    /// same small common words as <see cref="ReadUprightAsync"/>.
+    /// </summary>
+    public static async Task<bool?> ReadsBetterTurnedAsync(Pix page, int turn, string? languageCode,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsAvailable)
+            return null;
+        int asIs = CommonWordCount(await ReadAsync(page, languageCode, cancellationToken).ConfigureAwait(false));
+        int turned = CommonWordCount(await ReadAsync(FrameCodec.Rotate(page, turn), languageCode, cancellationToken).ConfigureAwait(false));
+        if (turned >= MinCommonWords && turned >= 2 * asIs + 1)
+            return true;
+        if (asIs >= MinCommonWords && asIs >= 2 * turned + 1)
+            return false;
+        return null;
+    }
+
     /// <summary>Common words that make a reading certain at once (with a tenth of all the words): the page is not checked turned.</summary>
     internal const int SureCommonWords = 8;
 
