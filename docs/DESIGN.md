@@ -322,9 +322,10 @@ result shows it is being looked at. The user-facing side is in [ASSIST.md](ASSIS
   The service is told by the key's prefix and checked by listing its models; the model is chosen
   from a preferred list per service (`[Assist] Model` in the INI goes first). A busy model (429/5xx)
   gives way to the next one for two minutes, one answering 404 for half an hour.
-- **Turn:** the photo is sent as 4 copies (384 px) turned 4 ways, and the service picks the upright
-  one (more reliable than asking for an angle); a turn is applied only when a second question with the
-  copies in another order agrees. Then the file is written again from the in-memory image.
+- **Turn:** the photo is sent as 4 copies (512 px, JPEG 70: one tile of the image pricing, as 384 px is)
+  turned 4 ways, and the service picks the upright one (more reliable than asking for an angle); a turn
+  is applied only when a second question with the copies in another order, asked at the same time,
+  agrees. Then the file is written again from the in-memory image.
 - **Captions** are asked in the UI language, with words to search by and never numbers, addresses or
   dates of birth. They go to `descript.ion` (UTF-8 with BOM, hidden, as Total Commander makes it), to
   the JPEG's Exif XPSubject/XPComment (read and indexed by Windows), and to a PDF's title.

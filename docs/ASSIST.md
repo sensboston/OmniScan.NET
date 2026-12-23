@@ -42,8 +42,8 @@ receipt; the line and a row of `receipts.csv` next to the receipt keep the total
 
 | Use | What leaves your computer |
 |---|---|
-| Turning a photo upright | 4 small copies of the photo (384 pixels on the long side), turned 4 ways; when the answer is "turn it", a second time in another order, to confirm |
-| Describing a photo | one small copy (384 pixels), in the same request |
+| Turning a photo upright | 4 small copies of the photo (512 pixels on the long side), turned 4 ways, and at the same time once more in another order, to confirm a turn |
+| Describing a photo | one small copy (512 pixels), in the same request |
 | Describing a PDF | its first page, 1280 pixels on the long side |
 | Reading a store receipt | the receipt, 2000 pixels on the long side |
 | Making faint print sharp (OpenAI) | the area of faint print of a PDF page that OmniScan could not make readable, in strips up to 1536 pixels, twice |
