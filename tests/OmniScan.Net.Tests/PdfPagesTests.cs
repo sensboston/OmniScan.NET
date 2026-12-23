@@ -196,6 +196,47 @@ public sealed class PdfPagesTests
         Assert.True(paper >= 250, $"paper {paper}");
     }
 
+    /// <summary>
+    /// A yellow sheet put on the glass 6 degrees off, with the dark shadow along two edges of the glass
+    /// (0.12", as on the HP), at 300 dpi: straightened, the shadow would lie across the page and join the sheet.
+    /// </summary>
+    private static ScannedFrame CrookedYellowSheet(out (int X, int Y) blank)
+    {
+        const int dpi = 300;
+        int w = (int)(8.5 * dpi), h = (int)(11.7 * dpi), band = (int)(0.12 * dpi);
+        double a = 6 * Math.PI / 180, cx = w * 0.45, cy = h * 0.5 + 40, c = Math.Cos(a), sn = Math.Sin(a);
+        double halfW = 660, halfH = 1720;   // the sheet, about 4.4" by 11.5": turned, a corner lies on the shadow
+        Pix pix = Pix.Create(w, h, 32);
+        uint[] data = pix.Data;
+        int wpl = pix.Wpl;
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                double sx = (x - cx) * c + (y - cy) * sn, sy = -(x - cx) * sn + (y - cy) * c;
+                bool sheet = Math.Abs(sx) < halfW && Math.Abs(sy) < halfH;
+                bool text = sheet && Math.Abs(sx) < halfW - 150 && ((int)(sy + h) / 40) % 2 == 0 && ((int)(sx + w) / 30) % 3 != 0;
+                (uint r, uint g, uint b) = x >= w - band || y >= h - band ? (40u, 40u, 40u)
+                    : text ? (30u, 30u, 30u) : sheet ? (245u, 240u, 150u) : (250u, 250u, 250u);
+                data[y * wpl + x] = (r << 24) | (g << 16) | (b << 8);
+            }
+        }
+
+        // A blank spot of the sheet (in its margin), where it will be once straightened: near the middle.
+        blank = ((int)(cx + (halfW - 60)), (int)cy);
+        return new ScannedFrame(Pix.WriteMemBmp(pix), "image/bmp", dpi);
+    }
+
+    [Fact]
+    public void WhitePaper_OnACrookedSheet_IsMadeWhite_AfterStraightening()
+    {
+        PdfPage page = PdfPages.Make(CrookedYellowSheet(out (int X, int Y) blank), 0, true, false, null, whitePaper: true).Page!;
+        Pix done = PdfPages.Decode(page);
+        Assert.Equal(8, done.Depth);   // colored paper found: gray, like a photocopy
+        done.GetPixel(blank.X, blank.Y, out uint paper);
+        Assert.True(paper >= 240, $"paper {paper}");
+    }
+
     [Fact]
     public void WhitePaper_IsSwitchedOnAndOff_WithoutScanningAgain()
     {

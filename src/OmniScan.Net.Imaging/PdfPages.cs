@@ -40,6 +40,9 @@ public sealed class PdfPage
 
     /// <summary>The page is enhanced (auto contrast; it can be undone too).</summary>
     public bool IsEnhanced { get; init; }
+
+    /// <summary>The color of the paper, found on the bed before it was straightened; null when none was.</summary>
+    internal PaperTone? Paper { get; init; }
 }
 
 /// <summary>What came off the glass for a PDF page.</summary>
@@ -64,7 +67,7 @@ public static class PdfPages
     public const double SameSheetCorrelation = 0.97;
 
     /// <summary>Width of the band along the edges of the glass that is painted white (its dark strips), inches.</summary>
-    private const double EdgeBand = 0.08;
+    private const double EdgeBand = 0.15;
 
     private const int SignatureWidth = 48;
     private const int SignatureHeight = 64;
@@ -81,6 +84,9 @@ public static class PdfPages
             return (null, PageCheck.Empty);
 
         page = PageTools.WhitenBorder(page, EdgeBand);
+        // The paper's color is found before straightening: turned, what is left of the shadow along the
+        // glass edge lies across the page and would join the sheet as one object with the white lid.
+        PaperTone? paper = PageTools.BedPaperTone(page);
         PipelineResult result = ScanPipeline.Cut(page, [], new PipelineOptions(false, false, deskew, autoOrient));
         Pix done = result.Images[0];
 
@@ -89,20 +95,20 @@ public static class PdfPages
             return (null, PageCheck.Unchanged);
 
         int dpi = done.XRes > 0 ? done.XRes : frame.Dpi;
-        return (Create(done, dpi, signature, whitePaper, enhance), PageCheck.Page);
+        return (Create(done, dpi, signature, whitePaper, enhance, paper), PageCheck.Page);
     }
 
     /// <summary>Share of a page darkened as faint print from which the page counts as one with faint print.</summary>
     private const double FaintPage = 0.002;
 
     /// <summary>A page from the image as scanned (and straightened), with its paper made white and enhanced if asked.</summary>
-    private static PdfPage Create(Pix plain, int dpi, double[] signature, bool whitePaper, bool enhance)
+    private static PdfPage Create(Pix plain, int dpi, double[] signature, bool whitePaper, bool enhance, PaperTone? paper)
     {
         byte[] plainPng = Pix.WriteMemPng(plain, 0);
         if (!whitePaper && !enhance)
-            return new PdfPage(plainPng, dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), signature);
+            return new PdfPage(plainPng, dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), signature) { Paper = paper };
         FaintArea? faint = null;
-        Pix done = whitePaper ? PageTools.WhitenBedPaper(plain, out faint) : plain;
+        Pix done = whitePaper ? PageTools.WhitenBedPaper(plain, out faint, paper) : plain;
         if (enhance)
             done = PageTools.Enhance(done);
         return new PdfPage(Pix.WriteMemPng(done, 0), dpi, FrameCodec.PreviewBmp(done, ThumbnailSide), signature)
@@ -111,6 +117,7 @@ public static class PdfPages
             Faint = faint is { Share: >= FaintPage } ? faint : null,
             IsWhitePaper = whitePaper,
             IsEnhanced = enhance,
+            Paper = paper,
         };
     }
 
@@ -120,10 +127,10 @@ public static class PdfPages
         if (page.IsWhitePaper == whitePaper && page.IsEnhanced == enhance)
             return page;
         if (page.PlainPng is not { } plainPng)
-            return Create(Decode(page), page.Dpi, page.Signature, whitePaper, enhance);
+            return Create(Decode(page), page.Dpi, page.Signature, whitePaper, enhance, page.Paper);
         if (!whitePaper && !enhance)
-            return new PdfPage(plainPng, page.Dpi, FrameCodec.PreviewBmp(Pix.ReadMemPng(plainPng), ThumbnailSide), page.Signature);
-        return Create(Pix.ReadMemPng(plainPng), page.Dpi, page.Signature, whitePaper, enhance);
+            return new PdfPage(plainPng, page.Dpi, FrameCodec.PreviewBmp(Pix.ReadMemPng(plainPng), ThumbnailSide), page.Signature) { Paper = page.Paper };
+        return Create(Pix.ReadMemPng(plainPng), page.Dpi, page.Signature, whitePaper, enhance, page.Paper);
     }
 
     /// <summary>The page with its paper made white, or back as scanned (the same page when it is so already).</summary>
@@ -148,6 +155,7 @@ public static class PdfPages
             Faint = page.Faint?.Rotate(turn),
             IsWhitePaper = page.IsWhitePaper,
             IsEnhanced = page.IsEnhanced,
+            Paper = page.Paper,
         };
     }
 

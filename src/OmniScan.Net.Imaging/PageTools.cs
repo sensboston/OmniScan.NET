@@ -176,12 +176,17 @@ public static class PageTools
     /// <param name="paperArea">Where the paper is (null: anywhere on the image), see <see cref="WhitenBedPaper"/>.</param>
     public static Pix WhitenPaper(Pix sheet, PixelBox? paperArea = null) => WhitenPaper(sheet, out _, paperArea);
 
+    /// <summary>The color of the paper on a whole-bed scan (looked for where the objects are), or null.</summary>
+    public static PaperTone? BedPaperTone(Pix page) =>
+        PaperColor(page, BedAnalyzer.Analyze(page).Content) is { } c ? new PaperTone(c.R, c.G, c.B) : null;
+
     /// <param name="faint">Where faint print was darkened and how much of the image (null when nothing was).</param>
-    public static Pix WhitenPaper(Pix sheet, out FaintArea? faint, PixelBox? paperArea = null)
+    /// <param name="tone">The paper's color when it is known already (found before the page was turned).</param>
+    public static Pix WhitenPaper(Pix sheet, out FaintArea? faint, PixelBox? paperArea = null, PaperTone? tone = null)
     {
         faint = null;
         if (sheet.Depth is not (8 or 32) || sheet.Colormap is not null || sheet.Width < 64 || sheet.Height < 64
-            || PaperColor(sheet, paperArea) is not { } paper)
+            || (tone is { } t ? (t.R, t.G, t.B) : PaperColor(sheet, paperArea)) is not { } paper)
             return sheet;
 
         int w = sheet.Width, h = sheet.Height, swpl = sheet.Wpl;
@@ -355,6 +360,12 @@ public static class PageTools
 
     /// <inheritdoc cref="WhitenBedPaper(Pix)"/>
     public static Pix WhitenBedPaper(Pix page, out FaintArea? faint) => WhitenPaper(page, out faint, BedAnalyzer.Analyze(page).Content);
+
+    /// <inheritdoc cref="WhitenBedPaper(Pix)"/>
+    /// <param name="tone">The paper's color found before the page was straightened (see <see cref="BedPaperTone"/>):
+    /// turned, the shadow along the glass edge lies across the page and would join the sheet as one object.</param>
+    public static Pix WhitenBedPaper(Pix page, out FaintArea? faint, PaperTone? tone) =>
+        tone is null ? WhitenBedPaper(page, out faint) : WhitenPaper(page, out faint, null, tone);
 
     /// <summary>Brightness relative to the paper (1 = paper) to an output level, as a copier sets it.</summary>
     private static byte Level(double relative)
@@ -591,3 +602,6 @@ public static class PageTools
         return m;
     }
 }
+
+/// <summary>The color of a sheet's paper.</summary>
+public readonly record struct PaperTone(int R, int G, int B);
