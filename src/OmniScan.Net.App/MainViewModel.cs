@@ -756,7 +756,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// </summary>
     private async Task ApplyProcessingAsync()
     {
-        if (IsBusy)
+        // A preview on screen is what the switch is about (it is redrawn); the file saved before stays.
+        if (IsBusy || _previewFrame is not null)
             return;
         bool whitePaper = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
         if (Session.HasPages)
@@ -1055,6 +1056,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
                 // Kept, so that changing a processing option redraws the preview without scanning again.
                 _previewFrame = frame;
+                ForgetRestored();   // the badge belonged to the PDF saved before
                 _previewRotation = options.Rotation;
                 ClearResults();
                 await ShowPreviewAsync(frame, options.Rotation, options.Processing, ++_previewVersion);
@@ -1066,6 +1068,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 _framesEdited = false;
                 PreviewFrames.Clear();
                 OnPropertyChanged(nameof(CanEditFrames));
+                ForgetRestored();   // the badge belonged to the PDF saved before
                 await SaveScanAsync(frame, options);
             }
         }
