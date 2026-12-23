@@ -286,6 +286,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(CanWhitePaper));
                 OnPropertyChanged(nameof(CanEnhance));
+                _ = RedrawPreviewAsync();   // a color preview is shown in gray or black and white at once
             }
         }
     }
@@ -1341,17 +1342,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (_previewFrame is not { } frame || IsBusy)
             return;
-        await ShowPreviewAsync(frame, _previewRotation, EffectiveProcessing(), ++_previewVersion);
+        await ShowPreviewAsync(frame, _previewRotation, EffectiveProcessing(), ++_previewVersion, ColorMode);
     }
 
     /// <summary>Shows the bed and the planned frames; a newer request wins over an older one.</summary>
-    private async Task ShowPreviewAsync(ScannedFrame frame, int rotation, PipelineOptions processing, int version)
+    /// <param name="mode">The color mode to show the frame in (see <see cref="FrameCodec.AsMode"/>); null: as it came.</param>
+    private async Task ShowPreviewAsync(ScannedFrame frame, int rotation, PipelineOptions processing, int version, ColorMode? mode = null)
     {
         bool guess = WantContentGuess, guessStickers = WantStickersGuess, guessPhotos = WantPhotosGuess;
         (BitmapSource image, PreviewResult result, bool photos) = await Task.Run(() =>
         {
-            PreviewResult r = ScanSaver.Preview(frame, rotation, processing, guess, guessStickers);
-            return (LoadBitmap(r.PageBmp), r, guessPhotos && ScanSaver.LooksLikePhotos(frame, rotation));
+            ScannedFrame shown = mode is { } m ? FrameCodec.AsMode(frame, m) : frame;
+            PreviewResult r = ScanSaver.Preview(shown, rotation, processing, guess, guessStickers);
+            return (LoadBitmap(r.PageBmp), r, guessPhotos && ScanSaver.LooksLikePhotos(shown, rotation));
         });
         if (version != _previewVersion || _previewFrame != frame)
             return;

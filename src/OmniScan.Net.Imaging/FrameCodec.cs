@@ -25,6 +25,25 @@ public static class FrameCodec
         return pix;
     }
 
+    /// <summary>
+    /// A frame as the scanner would have sent it in another color mode, made here from a richer one (a
+    /// color preview shown in gray or black and white without scanning again); the frame itself when it
+    /// has no more than the mode asks (a gray frame cannot be shown in color).
+    /// </summary>
+    public static ScannedFrame AsMode(ScannedFrame frame, ColorMode mode)
+    {
+        if (mode == ColorMode.Color)
+            return frame;
+        Pix pix = Decode(frame);
+        Pix? made = (mode, pix.Depth) switch
+        {
+            (ColorMode.Grayscale, 32) => pix.ConvertRGBToLuminance(),
+            (ColorMode.BlackWhite, 8 or 32) => PageTools.Binarize(pix),
+            _ => null,
+        };
+        return made is null ? frame : frame with { Data = Pix.WriteMemBmp(made), MediaType = "image/bmp" };
+    }
+
     /// <summary>Rotates clockwise by 0, 90, 180 or 270 degrees; returns the same object for 0.</summary>
     public static Pix Rotate(Pix pix, int degrees)
     {
