@@ -1388,6 +1388,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (_previewFrame is not { } frame || IsBusy)
             return;
+        // The frames on screen were planned for the old options: a scan before the new ones are shown
+        // plans its own, it does not cut along these.
+        _framesEdited = false;
         await ShowPreviewAsync(frame, _previewRotation, EffectiveProcessing(), ++_previewVersion, ColorMode);
     }
 

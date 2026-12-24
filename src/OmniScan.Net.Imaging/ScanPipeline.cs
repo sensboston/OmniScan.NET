@@ -139,13 +139,24 @@ public static class ScanPipeline
     /// The outline a frame would be cut along in the sticker mode, in page pixels; null when it is cut
     /// as a rectangle (a photo, a sheet, a frame drawn by hand).
     /// </summary>
-    public static IReadOnlyList<(double X, double Y)>? OutlineOf(Pix page, CutFrame frame, PipelineOptions options)
+    public static IReadOnlyList<(double X, double Y)>? OutlineOf(Pix page, CutFrame frame, PipelineOptions options) =>
+        OutlinesOf(page, [frame], options)[0];
+
+    /// <summary>The outlines of several frames of one page (see <see cref="OutlineOf"/>): the page is looked at once.</summary>
+    public static IReadOnlyList<IReadOnlyList<(double X, double Y)>?> OutlinesOf(Pix page, IReadOnlyList<CutFrame> frames, PipelineOptions options)
     {
-        if (!options.Stickers || frame.Manual || frame.Kind != ItemKind.Photo)
-            return null;
+        if (!options.Stickers || frames.All(f => f.Manual || f.Kind != ItemKind.Photo))
+            return frames.Select(_ => (IReadOnlyList<(double X, double Y)>?)null).ToList();
+        Pix? sheet = frames.Count > 1 ? SheetOf(page) : null;
+        Pix shapes = WithoutGlassEdge(sheet ?? page);
+        return frames.Select(f => f.Manual || f.Kind != ItemKind.Photo ? null
+            : OutlineIn(page, sheet is not null ? AloneOnSheet(shapes, f) : shapes, f, options)).ToList();
+    }
+
+    private static IReadOnlyList<(double X, double Y)>? OutlineIn(Pix page, Pix shapes, CutFrame frame, PipelineOptions options)
+    {
         int dpi = page.XRes > 0 ? page.XRes : 300;
         RotatedRect around = frame.Rect.Shrink(-Cutout.SearchMargin * dpi);
-        Pix shapes = SheetOf(page) is { } sheet ? AloneOnSheet(WithoutGlassEdge(sheet), frame) : WithoutGlassEdge(page);
         Pix region = PageTools.Extract(shapes, around, options.Deskew);
         if (Cutout.Outline(region, dpi, (int)(Cutout.SearchMargin * dpi)) is not { } outline)
             return null;

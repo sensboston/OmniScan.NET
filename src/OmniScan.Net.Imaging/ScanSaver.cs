@@ -136,7 +136,10 @@ public static class ScanSaver
         Pix page = Prepare(frame, rotation);
         IReadOnlyList<CutFrame> frames = ScanPipeline.Plan(page, processing);
         if (processing.Stickers)
-            frames = frames.Select(f => f with { Outline = ScanPipeline.OutlineOf(page, f, processing) }).ToList();
+        {
+            IReadOnlyList<IReadOnlyList<(double X, double Y)>?> outlines = ScanPipeline.OutlinesOf(page, frames, processing);
+            frames = frames.Select((f, i) => f with { Outline = outlines[i] }).ToList();
+        }
         ContentKind content = guessContent ? ContentGuess.Classify(page) : ContentKind.Unknown;
         bool stickers = guessStickers && content != ContentKind.Document && ScanPipeline.LooksLikeStickers(page);
         // The preview shows white paper when that is asked for (the frames are found on the scan as it is),
