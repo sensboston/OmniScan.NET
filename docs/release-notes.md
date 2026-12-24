@@ -1,5 +1,8 @@
-**What's new in 1.3.6**
+**What's new in 1.3.7**
 
+- **Keys**: Enter scans, F3 shows a preview (both can be changed in Settings), Esc stops a scan under way.
+- **Stickers** switched on after a scan was saved cuts the same scan into stickers, without scanning again;
+  a sheet of stickers is offered as stickers too.
 - **Scanner button** — in Settings: a scan button on the scanner starts OmniScan and scans
   (scanners whose driver reports its buttons to Windows; off by default).
 - **Stickers** (PNG) cut a sheet of stickers into its stickers, each along its outline.
