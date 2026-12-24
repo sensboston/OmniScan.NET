@@ -90,6 +90,8 @@
   "Keyboard": "Taster",
   "KeyNone": "Ingen",
   "ShortcutFormat": "Tast: {0}",
+  "Cancelled": "Annulleret.",
+  "EscCancels": "Esc: annuller",
   "ScannerButton": "Scanknappen på scanneren starter OmniScan",
   "ScannerButtonHint": "Et tryk på en scanknap på en scanner, der er tilsluttet denne computer, åbner OmniScan og scanner med de aktuelle indstillinger. Windows beder om administratorrettigheder for at slå det til eller fra.",
   "ScannerButtonFailed": "Indstillingen for scanknappen blev ikke ændret: Windows tillod det ikke.",

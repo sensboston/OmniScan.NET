@@ -90,6 +90,8 @@
   "Keyboard": "Taustiņi",
   "KeyNone": "Nav",
   "ShortcutFormat": "Taustiņš: {0}",
+  "Cancelled": "Atcelts.",
+  "EscCancels": "Esc — atcelt",
   "ScannerButton": "Skenera skenēšanas poga palaiž OmniScan",
   "ScannerButtonHint": "Nospiežot skenēšanas pogu skenerim, kas pievienots šim datoram, tiek atvērts OmniScan un skenēts ar pašreizējiem iestatījumiem. Lai to ieslēgtu vai izslēgtu, Windows prasīs administratora tiesības.",
   "ScannerButtonFailed": "Skenera pogas iestatījums netika mainīts: Windows to neatļāva.",

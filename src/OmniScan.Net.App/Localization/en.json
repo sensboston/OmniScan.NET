@@ -90,6 +90,8 @@
   "Keyboard": "Keyboard",
   "KeyNone": "None",
   "ShortcutFormat": "Key: {0}",
+  "Cancelled": "Cancelled.",
+  "EscCancels": "Esc: cancel",
   "ScannerButton": "The scan button on the scanner starts OmniScan",
   "ScannerButtonHint": "A scan button pressed on a scanner attached to this computer opens OmniScan and scans with the current settings. Windows asks for administrator rights to turn this on or off.",
   "ScannerButtonFailed": "The scan button setting was not changed: Windows did not allow it.",

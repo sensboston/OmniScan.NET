@@ -90,6 +90,8 @@
   "Keyboard": "Tuşlar",
   "KeyNone": "Yok",
   "ShortcutFormat": "Tuş: {0}",
+  "Cancelled": "İptal edildi.",
+  "EscCancels": "Esc: iptal",
   "ScannerButton": "Tarayıcıdaki tarama düğmesi OmniScan'i başlatır",
   "ScannerButtonHint": "Bu bilgisayara bağlı bir tarayıcıda tarama düğmesine basmak OmniScan'i açar ve geçerli ayarlarla tarar. Açmak veya kapatmak için Windows yönetici izni ister.",
   "ScannerButtonFailed": "Tarayıcı düğmesi ayarı değiştirilmedi: Windows izin vermedi.",

@@ -90,6 +90,8 @@
   "Keyboard": "Klahvid",
   "KeyNone": "Puudub",
   "ShortcutFormat": "Klahv: {0}",
+  "Cancelled": "Tühistatud.",
+  "EscCancels": "Esc: tühista",
   "ScannerButton": "Skanneri skannimisnupp käivitab OmniScani",
   "ScannerButtonHint": "Selle arvutiga ühendatud skanneri skannimisnupu vajutus avab OmniScani ja skannib praeguste seadetega. Sisse- või väljalülitamiseks küsib Windows administraatori õigusi.",
   "ScannerButtonFailed": "Skanneri nupu seadet ei muudetud: Windows ei lubanud.",

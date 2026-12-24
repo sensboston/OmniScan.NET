@@ -62,6 +62,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Esc stops a scan under way first of all.
+        if (e.Key == System.Windows.Input.Key.Escape && _model.IsBusy && _model.Cancel())
+        {
+            e.Handled = true;
+            return;
+        }
+
         // The rating card: Esc closes it; Enter does nothing (it would open the Store by accident).
         if (_model.HasRateCard)
         {
@@ -108,7 +115,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The Scan and Preview keys. Not while typing or choosing in a list, and Enter on another focused
+    /// The Scan and Preview keys, and Esc. Not while typing or choosing in a list, and Enter on another focused
     /// button presses that button, as everywhere in Windows.
     /// </summary>
     private void Shortcut(System.Windows.Input.KeyEventArgs e)
@@ -121,6 +128,13 @@ public partial class MainWindow : Window
             return;
         if (e.Key == System.Windows.Input.Key.Enter && focused is System.Windows.Controls.Button button && button != ScanButton)
             return;
+
+        // Esc: the online service at work on what was saved stops.
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            e.Handled = _model.Cancel();
+            return;
+        }
 
         System.Windows.Input.ICommand? command = e.Key == _model.ScanKey ? _model.ScanCommand
             : e.Key == _model.PreviewKey ? _model.PreviewCommand

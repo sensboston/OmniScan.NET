@@ -90,6 +90,8 @@
   "Keyboard": "Teclas",
   "KeyNone": "Nenhuma",
   "ShortcutFormat": "Tecla: {0}",
+  "Cancelled": "Cancelado.",
+  "EscCancels": "Esc: cancelar",
   "ScannerButton": "O botão de digitalização do scanner abre o OmniScan",
   "ScannerButtonHint": "Premir um botão de digitalização num scanner ligado a este computador abre o OmniScan e digitaliza com as definições atuais. Para ativar ou desativar, o Windows pede direitos de administrador.",
   "ScannerButtonFailed": "A definição do botão do scanner não foi alterada: o Windows não o permitiu.",

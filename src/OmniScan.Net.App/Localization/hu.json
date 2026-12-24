@@ -90,6 +90,8 @@
   "Keyboard": "Billentyűk",
   "KeyNone": "Nincs",
   "ShortcutFormat": "Billentyű: {0}",
+  "Cancelled": "Megszakítva.",
+  "EscCancels": "Esc: megszakítás",
   "ScannerButton": "A szkenner szkennelés gombja elindítja az OmniScant",
   "ScannerButtonHint": "A számítógéphez csatlakoztatott szkenner szkennelés gombjának megnyomása megnyitja az OmniScant, és a jelenlegi beállításokkal szkennel. A be- vagy kikapcsoláshoz a Windows rendszergazdai jogot kér.",
   "ScannerButtonFailed": "A szkennergomb beállítása nem változott: a Windows nem engedélyezte.",

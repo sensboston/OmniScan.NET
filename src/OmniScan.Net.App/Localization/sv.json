@@ -90,6 +90,8 @@
   "Keyboard": "Tangenter",
   "KeyNone": "Ingen",
   "ShortcutFormat": "Tangent: {0}",
+  "Cancelled": "Avbrutet.",
+  "EscCancels": "Esc: avbryt",
   "ScannerButton": "Skanningsknappen på skannern startar OmniScan",
   "ScannerButtonHint": "Ett tryck på en skanningsknapp på en skanner ansluten till den här datorn öppnar OmniScan och skannar med de aktuella inställningarna. Windows ber om administratörsbehörighet för att slå på eller av det.",
   "ScannerButtonFailed": "Inställningen för skannerknappen ändrades inte: Windows tillät det inte.",

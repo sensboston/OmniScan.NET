@@ -90,6 +90,8 @@
   "Keyboard": "快捷键",
   "KeyNone": "无",
   "ShortcutFormat": "按键：{0}",
+  "Cancelled": "已取消。",
+  "EscCancels": "Esc：取消",
   "ScannerButton": "扫描仪上的扫描按钮启动 OmniScan",
   "ScannerButtonHint": "按下连接到此计算机的扫描仪上的扫描按钮，会打开 OmniScan 并按当前设置扫描。开启或关闭此功能时，Windows 会要求管理员权限。",
   "ScannerButtonFailed": "扫描仪按钮设置未更改：Windows 未允许。",

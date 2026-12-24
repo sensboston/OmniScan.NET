@@ -90,6 +90,8 @@
   "Keyboard": "Klávesy",
   "KeyNone": "Žiadna",
   "ShortcutFormat": "Kláves: {0}",
+  "Cancelled": "Zrušené.",
+  "EscCancels": "Esc – zrušiť",
   "ScannerButton": "Tlačidlo skenovania na skeneri spúšťa OmniScan",
   "ScannerButtonHint": "Stlačenie tlačidla skenovania na skeneri pripojenom k tomuto počítaču otvorí OmniScan a naskenuje s aktuálnymi nastaveniami. Na zapnutie alebo vypnutie Windows požiada o oprávnenia správcu.",
   "ScannerButtonFailed": "Nastavenie tlačidla skenera sa nezmenilo: Windows to nepovolil.",

@@ -180,7 +180,7 @@ public static class ScanPipeline
 
     /// <summary>
     /// Several stickers lie on the glass: at least two pictures that would be cut along their outline
-    /// in the sticker mode (solid, not rectangles, on the white lid).
+    /// in the sticker mode (solid, not rectangles, on the white lid), or a sheet of stickers.
     /// </summary>
     public static bool LooksLikeStickers(Pix page)
     {
@@ -193,6 +193,10 @@ public static class ScanPipeline
             page.SetResolution(LookDpi, LookDpi);
             dpi = LookDpi;
         }
+
+        // A sheet of stickers (die-cut on a backing) shows as one thing: its stickers are found on it.
+        if (SheetOf(page) is not null)
+            return true;
 
         PipelineOptions options = new(true, true, true, false, Stickers: true);
         page = WithoutGlassEdge(page);

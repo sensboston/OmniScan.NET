@@ -90,6 +90,8 @@
   "Keyboard": "Touches",
   "KeyNone": "Aucune",
   "ShortcutFormat": "Touche : {0}",
+  "Cancelled": "Annulé.",
+  "EscCancels": "Échap : annuler",
   "ScannerButton": "Le bouton de numérisation du scanner lance OmniScan",
   "ScannerButtonHint": "Un appui sur un bouton de numérisation d'un scanner relié à cet ordinateur ouvre OmniScan et numérise avec les réglages actuels. Pour l'activer ou le désactiver, Windows demande des droits d'administrateur.",
   "ScannerButtonFailed": "Le réglage du bouton du scanner n'a pas été modifié : Windows ne l'a pas permis.",

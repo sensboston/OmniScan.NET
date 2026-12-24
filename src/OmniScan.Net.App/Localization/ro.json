@@ -90,6 +90,8 @@
   "Keyboard": "Taste",
   "KeyNone": "Niciuna",
   "ShortcutFormat": "Tastă: {0}",
+  "Cancelled": "Anulat.",
+  "EscCancels": "Esc: anulare",
   "ScannerButton": "Butonul de scanare de pe scaner pornește OmniScan",
   "ScannerButtonHint": "Apăsarea unui buton de scanare pe un scaner conectat la acest computer deschide OmniScan și scanează cu setările curente. Pentru activare sau dezactivare, Windows cere drepturi de administrator.",
   "ScannerButtonFailed": "Setarea butonului scanerului nu a fost schimbată: Windows nu a permis.",

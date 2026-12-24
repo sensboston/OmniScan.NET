@@ -90,6 +90,8 @@
   "Keyboard": "Tasten",
   "KeyNone": "Keine",
   "ShortcutFormat": "Taste: {0}",
+  "Cancelled": "Abgebrochen.",
+  "EscCancels": "Esc: abbrechen",
   "ScannerButton": "Die Scantaste am Scanner startet OmniScan",
   "ScannerButtonHint": "Ein Druck auf eine Scantaste eines an diesen Computer angeschlossenen Scanners öffnet OmniScan und scannt mit den aktuellen Einstellungen. Zum Ein- oder Ausschalten fragt Windows nach Administratorrechten.",
   "ScannerButtonFailed": "Die Einstellung der Scantaste wurde nicht geändert: Windows hat es nicht erlaubt.",

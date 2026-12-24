@@ -90,6 +90,8 @@
   "Keyboard": "키",
   "KeyNone": "없음",
   "ShortcutFormat": "키: {0}",
+  "Cancelled": "취소했습니다.",
+  "EscCancels": "Esc: 취소",
   "ScannerButton": "스캐너의 스캔 버튼으로 OmniScan 실행",
   "ScannerButtonHint": "이 컴퓨터에 연결된 스캐너의 스캔 버튼을 누르면 OmniScan이 열리고 현재 설정으로 스캔합니다. 켜거나 끌 때 Windows가 관리자 권한을 요청합니다.",
   "ScannerButtonFailed": "스캐너 버튼 설정이 변경되지 않았습니다. Windows가 허용하지 않았습니다.",

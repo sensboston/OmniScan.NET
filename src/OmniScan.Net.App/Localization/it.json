@@ -90,6 +90,8 @@
   "Keyboard": "Tasti",
   "KeyNone": "Nessuno",
   "ShortcutFormat": "Tasto: {0}",
+  "Cancelled": "Annullato.",
+  "EscCancels": "Esc: annulla",
   "ScannerButton": "Il pulsante di scansione dello scanner avvia OmniScan",
   "ScannerButtonHint": "Premere un pulsante di scansione su uno scanner collegato a questo computer apre OmniScan e acquisisce con le impostazioni attuali. Per attivarlo o disattivarlo, Windows chiede i diritti di amministratore.",
   "ScannerButtonFailed": "L'impostazione del pulsante dello scanner non è stata modificata: Windows non lo ha consentito.",

@@ -90,6 +90,8 @@
   "Keyboard": "Klawisze",
   "KeyNone": "Brak",
   "ShortcutFormat": "Klawisz: {0}",
+  "Cancelled": "Anulowano.",
+  "EscCancels": "Esc – anuluj",
   "ScannerButton": "Przycisk skanowania na skanerze uruchamia OmniScan",
   "ScannerButtonHint": "Naciśnięcie przycisku skanowania na skanerze podłączonym do tego komputera otwiera OmniScan i skanuje z bieżącymi ustawieniami. Aby to włączyć lub wyłączyć, Windows poprosi o uprawnienia administratora.",
   "ScannerButtonFailed": "Ustawienie przycisku skanera nie zostało zmienione: Windows na to nie pozwolił.",

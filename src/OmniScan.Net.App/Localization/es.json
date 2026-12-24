@@ -90,6 +90,8 @@
   "Keyboard": "Teclas",
   "KeyNone": "Ninguna",
   "ShortcutFormat": "Tecla: {0}",
+  "Cancelled": "Cancelado.",
+  "EscCancels": "Esc: cancelar",
   "ScannerButton": "El botón de escaneo del escáner abre OmniScan",
   "ScannerButtonHint": "Pulsar un botón de escaneo en un escáner conectado a este equipo abre OmniScan y escanea con la configuración actual. Para activarlo o desactivarlo, Windows pide permisos de administrador.",
   "ScannerButtonFailed": "No se cambió el ajuste del botón del escáner: Windows no lo permitió.",
