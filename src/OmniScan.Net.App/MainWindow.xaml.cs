@@ -87,18 +87,49 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!_model.Session.IsCardVisible)
+        if (_model.Session.IsCardVisible)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter && _model.Session.ScanNowCommand.CanExecute(null))
+            {
+                _model.Session.ScanNowCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == System.Windows.Input.Key.Escape)
+            {
+                _model.Session.StopCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        Shortcut(e);
+    }
+
+    /// <summary>
+    /// The Scan and Preview keys. Not while typing or choosing in a list, and Enter on another focused
+    /// button presses that button, as everywhere in Windows.
+    /// </summary>
+    private void Shortcut(System.Windows.Input.KeyEventArgs e)
+    {
+        if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None)
             return;
-        if (e.Key == System.Windows.Input.Key.Enter && _model.Session.ScanNowCommand.CanExecute(null))
-        {
-            _model.Session.ScanNowCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.Key == System.Windows.Input.Key.Escape)
-        {
-            _model.Session.StopCommand.Execute(null);
-            e.Handled = true;
-        }
+        object focused = System.Windows.Input.Keyboard.FocusedElement;
+        if (focused is System.Windows.Controls.Primitives.TextBoxBase or System.Windows.Controls.PasswordBox
+            or System.Windows.Controls.ComboBox { IsDropDownOpen: true } or System.Windows.Controls.ComboBoxItem)
+            return;
+        if (e.Key == System.Windows.Input.Key.Enter && focused is System.Windows.Controls.Button button && button != ScanButton)
+            return;
+
+        System.Windows.Input.ICommand? command = e.Key == _model.ScanKey ? _model.ScanCommand
+            : e.Key == _model.PreviewKey ? _model.PreviewCommand
+            : null;
+        if (command is null)
+            return;
+        if (command.CanExecute(null))
+            command.Execute(null);
+        e.Handled = true;
     }
 
     private const double MaxZoom = 8;

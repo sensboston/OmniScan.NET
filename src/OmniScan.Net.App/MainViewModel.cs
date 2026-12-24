@@ -254,9 +254,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     /// <summary>The settings dialog changed something the window shows or uses.</summary>
+    /// <summary>The key that scans, null for none (see <see cref="Shortcuts"/>).</summary>
+    public System.Windows.Input.Key? ScanKey => Shortcuts.Parse(_settings.ScanKey);
+
+    /// <summary>The key that makes a preview, null for none.</summary>
+    public System.Windows.Input.Key? PreviewKey => Shortcuts.Parse(_settings.PreviewKey);
+
+    public string? ScanShortcut => ScanKey is { } k ? string.Format(Strings.ShortcutFormat, k) : null;
+
+    public string? PreviewShortcut => PreviewKey is { } k ? string.Format(Strings.ShortcutFormat, k) : null;
+
     public void SettingsApplied()
     {
         OnPropertyChanged(nameof(Rotation));
+        OnPropertyChanged(nameof(ScanShortcut));
+        OnPropertyChanged(nameof(PreviewShortcut));
         _ = RedrawPreviewAsync();
     }
 

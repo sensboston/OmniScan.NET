@@ -47,6 +47,9 @@ public static class Strings
     public static string WhitePaperHint => T();
     public static string Enhance => T();
     public static string EnhanceHint => T();
+    public static string Keyboard => T();
+    public static string KeyNone => T();
+    public static string ShortcutFormat => T();
     public static string ScannerButton => T();
     public static string ScannerButtonHint => T();
     public static string ScannerButtonFailed => T();

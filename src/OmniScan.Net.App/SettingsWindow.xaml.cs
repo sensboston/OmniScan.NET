@@ -23,6 +23,8 @@ public sealed class SettingsModel
         Language = settings.Language ?? "";
         ServerEnabled = settings.ServerEnabled;
         CheckUpdates = settings.CheckUpdates;
+        ScanKey = Shortcuts.Parse(settings.ScanKey) is not null ? settings.ScanKey : Shortcuts.None;
+        PreviewKey = Shortcuts.Parse(settings.PreviewKey) is not null ? settings.PreviewKey : Shortcuts.None;
         DetectReceipts = settings.DetectReceipts;
         AutoContinueSeconds = settings.AutoContinueSeconds;
         Theme = settings.Theme;
@@ -74,6 +76,13 @@ public sealed class SettingsModel
     public bool ServerEnabled { get; set; }
 
     public bool CheckUpdates { get; set; }
+
+    public string ScanKey { get; set; } = "Enter";
+
+    public string PreviewKey { get; set; } = "F3";
+
+    public IReadOnlyList<Option<string>> KeyChoices { get; } =
+        Shortcuts.Choices.Select(k => new Option<string>(k, Shortcuts.Label(k))).ToList();
 
     /// <summary>A scan button on the scanner starts OmniScan and scans (registered with Windows, not in the settings file).</summary>
     public bool ScannerButton { get; set; }
@@ -145,6 +154,9 @@ public sealed class SettingsModel
         settings.Language = language;
         settings.ServerEnabled = ServerEnabled;
         settings.CheckUpdates = CheckUpdates;
+        settings.ScanKey = ScanKey;
+        // One key, one action: the same key chosen for both scans.
+        settings.PreviewKey = PreviewKey == ScanKey ? Shortcuts.None : PreviewKey;
         settings.DetectReceipts = DetectReceipts;
         settings.AutoContinueSeconds = AutoContinueSeconds;
         settings.Theme = Theme;

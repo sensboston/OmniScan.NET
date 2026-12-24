@@ -46,6 +46,12 @@ public sealed class AppSettings
     /// <summary>Look for a newer release on GitHub (at most once a day) and offer to install it.</summary>
     public bool CheckUpdates { get; set; } = true;
 
+    /// <summary>The key that scans while the window is active ("Enter", "F2" and so on; "None": no key).</summary>
+    public string ScanKey { get; set; } = "Enter";
+
+    /// <summary>The key that makes a preview while the window is active (as in Far Manager, F3 views).</summary>
+    public string PreviewKey { get; set; } = "F3";
+
     /// <summary>When the last look for a newer release was made (UTC).</summary>
     public DateTime? UpdateChecked { get; set; }
 
