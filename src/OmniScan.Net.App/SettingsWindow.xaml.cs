@@ -75,6 +75,16 @@ public sealed class SettingsModel
 
     public bool CheckUpdates { get; set; }
 
+    /// <summary>A scan button on the scanner starts OmniScan and scans (registered with Windows, not in the settings file).</summary>
+    public bool ScannerButton { get; set; }
+
+#if STORE
+    // Registering needs a copy of the program with administrator rights, not tried with the Store package yet.
+    public bool CanUseScannerButton => false;
+#else
+    public bool CanUseScannerButton => true;
+#endif
+
     public bool DetectReceipts { get; set; }
 
     /// <summary>There is a scanner here to share (or sharing is on and may be turned off).</summary>

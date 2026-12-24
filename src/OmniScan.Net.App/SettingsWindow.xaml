@@ -65,6 +65,12 @@
                     Visibility="{Binding CanChooseTheme, Converter={StaticResource BoolToVisibility}}" />
           <CheckBox Margin="0,24,0,0" IsChecked="{Binding CheckUpdates}" Content="{x:Static local:Strings.CheckUpdates}"
                     Visibility="{Binding CanCheckUpdates, Converter={StaticResource BoolToVisibility}}" />
+          <CheckBox Margin="0,24,0,6" IsChecked="{Binding ScannerButton}"
+                    Visibility="{Binding CanUseScannerButton, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock FontWeight="SemiBold" Text="{x:Static local:Strings.ScannerButton}" TextWrapping="Wrap" />
+          </CheckBox>
+          <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="{x:Static local:Strings.ScannerButtonHint}"
+                     Visibility="{Binding CanUseScannerButton, Converter={StaticResource BoolToVisibility}}" />
           <CheckBox Margin="0,24,0,6" IsChecked="{Binding ServerEnabled}" IsEnabled="{Binding CanShare}">
             <TextBlock FontWeight="SemiBold" Text="{x:Static local:Strings.ServerMode}" TextWrapping="Wrap" />
           </CheckBox>

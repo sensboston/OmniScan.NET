@@ -23,9 +23,11 @@ public partial class App : Application
 {
     private const string InstanceName = @"Local\OmniScan.Instance";
     private const string ShowWindowEventName = @"Local\OmniScan.ShowWindow";
+    private const string ScanButtonEventName = @"Local\OmniScan.ScanButton";
 
     private Mutex? _instance;
     private EventWaitHandle? _showWindow;
+    private EventWaitHandle? _scanButton;
     private SettingsStore _store = null!;
     private AppSettings _settings = null!;
     private WiaBackend? _wia;
@@ -53,6 +55,14 @@ public partial class App : Application
                 ReportCrash(error);
         };
         base.OnStartup(e);
+        if (Array.FindIndex(e.Args, a => string.Equals(a, ScannerButtons.RegisterArgument, StringComparison.OrdinalIgnoreCase)) is int reg and >= 0)
+        {
+            // The copy started through UAC: only the registration, then leave.
+            Shutdown(RegisterScannerButton(reg + 1 < e.Args.Length && e.Args[reg + 1] == "on"));
+            return;
+        }
+
+        bool buttonPressed = e.Args.Contains(ScannerButtons.PressedArgument, StringComparer.OrdinalIgnoreCase);
 #if STORE
         bool serverStart = Store.StoreStartup.StartedByTask();
 #else
@@ -63,8 +73,14 @@ public partial class App : Application
         _instance = new Mutex(initiallyOwned: true, InstanceName, out bool first);
         if (!first)
         {
-            // Already running: let that process show its window (a server autostart just leaves).
-            if (!serverStart && EventWaitHandle.TryOpenExisting(ShowWindowEventName, out EventWaitHandle? other))
+            // Already running: let that process show its window (a server autostart just leaves), or scan
+            // for a button pressed on the scanner.
+            if (buttonPressed && EventWaitHandle.TryOpenExisting(ScanButtonEventName, out EventWaitHandle? press))
+            {
+                press.Set();
+                press.Dispose();
+            }
+            else if (!serverStart && EventWaitHandle.TryOpenExisting(ShowWindowEventName, out EventWaitHandle? other))
             {
                 other.Set();
                 other.Dispose();
@@ -82,6 +98,7 @@ public partial class App : Application
         _wia = new WiaBackend();
         _remote = new RemoteBackend();
         ListenForShowRequests();
+        ListenForScanButton();
 
         if (_settings.ServerEnabled)
         {
@@ -105,6 +122,8 @@ public partial class App : Application
         }
 
         ShowMainWindow();
+        if (buttonPressed)
+            _model?.RequestButtonScan(ScannerButtons.DeviceOf(e.Args));
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -116,6 +135,7 @@ public partial class App : Application
         _tray?.Dispose();
         _wia?.Dispose();
         _showWindow?.Dispose();
+        _scanButton?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }
@@ -357,6 +377,8 @@ public partial class App : Application
         // Sharing makes sense with a scanner attached here (shared ones of other computers do not count).
         bool canShare = model.IsSearchingDevices || model.Devices.Any(d => d.Backend != RemoteBackend.BackendName);
         SettingsModel settingsModel = new(_settings, device, rotation, canShare);
+        bool buttonWas = ScannerButtonRegistered();
+        settingsModel.ScannerButton = buttonWas;
         SettingsWindow dialog = new(settingsModel) { Owner = _window };
         if (dialog.ShowDialog() != true)
             return;
@@ -366,6 +388,9 @@ public partial class App : Application
         model.SaveNow();
         model.SettingsApplied();
         ApplyTheme(_settings.Theme);
+
+        if (settingsModel.ScannerButton != buttonWas)
+            _ = ApplyScannerButtonAsync(model, settingsModel.ScannerButton);
 
         if (serverChanged)
         {
@@ -581,6 +606,89 @@ public partial class App : Application
         model.BuyPage = trial ? Store.StoreLicense.StorePage : null;
     }
 #endif
+
+    /// <summary>A button pressed on the scanner, passed on by the copy Windows started: the window comes up and scans.</summary>
+    private void ListenForScanButton()
+    {
+        _scanButton = new EventWaitHandle(false, EventResetMode.AutoReset, ScanButtonEventName);
+        Thread listener = new(() =>
+        {
+            while (_scanButton.WaitOne())
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    ShowMainWindow();
+                    _model?.RequestButtonScan(null);
+                });
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Scan button presses",
+        };
+        listener.Start();
+    }
+
+    /// <summary>The copy with administrator rights: registers for the scanner buttons or unregisters; 0 when done.</summary>
+    private static int RegisterScannerButton(bool on)
+    {
+        try
+        {
+            if (on && Environment.ProcessPath is { } exe)
+                ScannerButtons.Register(exe);
+            else
+                ScannerButtons.Unregister();
+            return 0;
+        }
+        catch (Exception)
+        {
+            // Any failure (WIA missing, rights, the registry): the window that asked says it did not work.
+            return 1;
+        }
+    }
+
+    /// <summary>This program file is the one the scanner buttons start (a registration from another folder does not count).</summary>
+    private static bool ScannerButtonRegistered()
+    {
+        try
+        {
+            return Environment.ProcessPath is { } exe && ScannerButtons.IsRegistered(exe);
+        }
+        catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task ApplyScannerButtonAsync(MainViewModel model, bool on)
+    {
+        if (!await SetScannerButtonAsync(on))
+            model.Status = Strings.ScannerButtonFailed;
+    }
+
+    /// <summary>
+    /// Turns the scanner buttons on or off through a copy of the program with administrator rights (UAC asks).
+    /// False when refused or failed.
+    /// </summary>
+    private static async Task<bool> SetScannerButtonAsync(bool on)
+    {
+        if (Environment.ProcessPath is not { } exe)
+            return false;
+        try
+        {
+            using System.Diagnostics.Process? helper = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe,
+                $"{ScannerButtons.RegisterArgument} {(on ? "on" : "off")}") { UseShellExecute = true, Verb = "runas" });
+            if (helper is null)
+                return false;
+            await helper.WaitForExitAsync();
+            return helper.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // "No" in the UAC window.
+            return false;
+        }
+    }
 
     private void ListenForShowRequests()
     {

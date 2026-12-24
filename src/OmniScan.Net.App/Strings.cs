@@ -47,6 +47,9 @@ public static class Strings
     public static string WhitePaperHint => T();
     public static string Enhance => T();
     public static string EnhanceHint => T();
+    public static string ScannerButton => T();
+    public static string ScannerButtonHint => T();
+    public static string ScannerButtonFailed => T();
     public static string SavePdfNow => T();
     public static string StickersHint => T();
     public static string Deskew => T();
