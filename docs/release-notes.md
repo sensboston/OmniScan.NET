@@ -1,5 +1,10 @@
-**What's new in 1.3.5**
+**What's new in 1.3.6**
 
+- **Scanner button** — in Settings: a scan button on the scanner starts OmniScan and scans
+  (scanners whose driver reports its buttons to Windows; off by default).
+- **Stickers** (PNG) cut a sheet of stickers into its stickers, each along its outline.
+- **Zoom on the preview**: the mouse wheel zooms, the middle button moves the picture, a double click
+  shows it whole.
 - **Enhance** — a new checkbox: clear contrast for documents, photos and stickers. **Remove paper color**
   keeps stamps and colored marks in their colors.
 - **Which way up** is decided by reading the page for Cyrillic, Greek and Asian text (Windows 10 and 11).
