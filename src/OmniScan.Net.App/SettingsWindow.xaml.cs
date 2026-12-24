@@ -78,12 +78,23 @@ public sealed class SettingsModel
     /// <summary>A scan button on the scanner starts OmniScan and scans (registered with Windows, not in the settings file).</summary>
     public bool ScannerButton { get; set; }
 
+    /// <summary>
+    /// Shown with a scanner attached to this computer (a shared one's buttons are on another computer),
+    /// or while it is on, so it can be turned off with the scanner unplugged.
+    /// </summary>
+    public bool CanUseScannerButton { get; private set; }
+
+    /// <summary>Sets the scanner button option as it is now and whether it is offered at all.</summary>
+    public void SetScannerButton(bool on, bool hasAttachedScanner)
+    {
+        ScannerButton = on;
 #if STORE
-    // Registering needs a copy of the program with administrator rights, not tried with the Store package yet.
-    public bool CanUseScannerButton => false;
+        // Registering needs a copy of the program with administrator rights, not tried with the Store package yet.
+        CanUseScannerButton = false;
 #else
-    public bool CanUseScannerButton => true;
+        CanUseScannerButton = on || hasAttachedScanner;
 #endif
+    }
 
     public bool DetectReceipts { get; set; }
 

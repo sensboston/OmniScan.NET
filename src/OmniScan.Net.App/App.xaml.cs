@@ -378,7 +378,7 @@ public partial class App : Application
         bool canShare = model.IsSearchingDevices || model.Devices.Any(d => d.Backend != RemoteBackend.BackendName);
         SettingsModel settingsModel = new(_settings, device, rotation, canShare);
         bool buttonWas = ScannerButtonRegistered();
-        settingsModel.ScannerButton = buttonWas;
+        settingsModel.SetScannerButton(buttonWas, model.Devices.Any(d => d.Id.StartsWith(WiaBackend.IdPrefix, StringComparison.Ordinal)));
         SettingsWindow dialog = new(settingsModel) { Owner = _window };
         if (dialog.ShowDialog() != true)
             return;
