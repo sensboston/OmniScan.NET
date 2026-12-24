@@ -89,7 +89,7 @@ public static class ScanPipeline
         int dpi = page.XRes > 0 ? page.XRes : 300;
         IReadOnlyList<BedItem> items = BedLayout.Group(ContentGuess.MarkText(page, BedAnalyzer.Analyze(page)));
         if (options.Stickers)
-            items = Separate(items, dpi);
+            items = StickerSheet(page, items, dpi) is { } stickers ? stickers.Items : Separate(items, dpi);
         if (items.Count == 0)
             return [];
 
@@ -124,8 +124,11 @@ public static class ScanPipeline
 
         // Stickers are looked for on a copy without the dark band along the edges of the glass, which
         // would otherwise join a sticker lying close to it.
-        Pix shapes = options.Stickers ? WithoutGlassEdge(page) : page;
-        List<Pix> images = frames.Select(f => f.Kind == ItemKind.Photo ? CutPhoto(page, shapes, f, options) : CutSheet(page, f, options)).ToList();
+        Pix? sheet = options.Stickers && frames.Count > 1 ? SheetOf(page) : null;
+        Pix shapes = !options.Stickers ? page : WithoutGlassEdge(sheet ?? page);
+        List<Pix> images = frames.Select(f => f.Kind != ItemKind.Photo ? CutSheet(page, f, options)
+            : sheet is not null && !f.Manual ? CutPhoto(page, AloneOnSheet(shapes, f), f, options)
+            : CutPhoto(page, shapes, f, options)).ToList();
         if (options.Enhance)
             images = images.Select(PageTools.Enhance).ToList();
         PageKind kind = frames.Count > 1 ? PageKind.Photos : frames[0].Kind == ItemKind.Photo ? PageKind.Photo : PageKind.Document;
@@ -142,7 +145,8 @@ public static class ScanPipeline
             return null;
         int dpi = page.XRes > 0 ? page.XRes : 300;
         RotatedRect around = frame.Rect.Shrink(-Cutout.SearchMargin * dpi);
-        Pix region = PageTools.Extract(WithoutGlassEdge(page), around, options.Deskew);
+        Pix shapes = SheetOf(page) is { } sheet ? AloneOnSheet(WithoutGlassEdge(sheet), frame) : WithoutGlassEdge(page);
+        Pix region = PageTools.Extract(shapes, around, options.Deskew);
         if (Cutout.Outline(region, dpi, (int)(Cutout.SearchMargin * dpi)) is not { } outline)
             return null;
 
@@ -192,6 +196,85 @@ public static class ScanPipeline
         }
 
         return false;
+    }
+
+    /// <summary>Width of a sticker sheet's edge (its outline, a shadow), inches: painted white with the glass around.</summary>
+    private const double SheetEdge = 0.12;
+
+    /// <summary>Gap between stickers on a sheet (pixels at 75 dpi, 1.3 mm) and the gaps closed inside one (0.7 mm).</summary>
+    private const int SheetGroupGap = 4, SheetCloseSize = 2;
+
+    /// <summary>Smallest sticker on a sheet, inches: its backing is clean, so small stars count too.</summary>
+    private const double SheetMinSticker = 0.15;
+
+    /// <summary>A sticker sheet is at least this long on its shorter side, inches (smaller: a sticker itself).</summary>
+    private const double MinSheet = 2.0;
+
+    /// <summary>
+    /// Stickers on a sheet of their own (die-cut on a backing): the sheet shows as one thing on the glass,
+    /// its edge drawn around the stickers. With the sheet's edge and everything around painted white, its
+    /// backing is a white lid like any other, and the stickers on it are found one by one. Null when
+    /// no sheet of stickers lies on the glass.
+    /// </summary>
+    private static (Pix Page, IReadOnlyList<BedItem> Items)? StickerSheet(Pix page, IReadOnlyList<BedItem> items, int dpi)
+    {
+        // The sheet: the largest thing, sheet-sized, mostly backing (a sticker itself is solid: one big
+        // one is cut whole), with whatever else was found lying on it (stickers far from its edge show
+        // as things of their own).
+        if (items.Count == 0)
+            return null;
+        BedItem sheet = items.MaxBy(i => (long)i.Box.Width * i.Box.Height)!;
+        if (Math.Min(sheet.Bounds.Width, sheet.Bounds.Height) < MinSheet * dpi
+            || sheet.Parts.Any(p => p.Density >= StickerDensity && p.Box.Width * (long)p.Box.Height * 2 > sheet.Box.Width * (long)sheet.Box.Height)
+            || items.Any(i => !Within(i.Box, sheet.Box)))
+            return null;
+
+        Pix inside = PageTools.WhitenOutside(page, sheet.Bounds.Shrink(SheetEdge * dpi));
+        // Stickers on a sheet lie closer to each other than things put on the glass by hand: looked at
+        // finer, and each thing found is a sticker (die-cut words and letters too, however much backing
+        // shows between them), not grouped into a page.
+        List<BedObject> found = BedAnalyzer.Analyze(inside, SheetGroupGap, SheetCloseSize).Objects
+            .Where(o => Math.Min(o.Bounds.Width, o.Bounds.Height) >= SheetMinSticker * dpi)
+            .ToList();
+        // Mostly solid pictures; a page of text found this way is words, mostly paper.
+        double all = found.Sum(o => o.Bounds.Width * o.Bounds.Height);
+        double solid = found.Where(o => o.Density >= SolidSticker).Sum(o => o.Bounds.Width * o.Bounds.Height);
+        if (found.Count < 2 || solid < SolidShare * all)
+            return null;
+        return (inside, found.Select(o => new BedItem(ItemKind.Photo, o.Bounds, o.Box, [o])).ToList());
+    }
+
+    /// <summary>A sticker on a sheet covers at least this share of its hull (words of text: less).</summary>
+    private const double SolidSticker = 0.4;
+
+    /// <summary>Share of the area found on a sheet that must be solid for it to be a sheet of stickers.</summary>
+    private const double SolidShare = 0.7;
+
+    private static bool Within(PixelBox inner, PixelBox outer) =>
+        inner.X >= outer.X - 2 && inner.Y >= outer.Y - 2 && inner.Right <= outer.Right + 2 && inner.Bottom <= outer.Bottom + 2;
+
+    /// <summary>Space kept around a sticker on a sheet for its outline, inches (its neighbors lie closer than the search margin).</summary>
+    private const double SheetCutMargin = 0.04;
+
+    /// <summary>
+    /// A sticker on a sheet with everything else around it painted white: the outline is looked for in a
+    /// margin around it where its neighbors on the sheet would otherwise show and be cut with it.
+    /// </summary>
+    private static Pix AloneOnSheet(Pix sheet, CutFrame frame)
+    {
+        int dpi = sheet.XRes > 0 ? sheet.XRes : 300;
+        RotatedRect around = frame.Rect.Shrink(-(Cutout.SearchMargin + SheetCutMargin) * dpi);
+        (double X, double Y)[] corners = around.Corners();
+        int x0 = (int)Math.Floor(corners.Min(p => p.X)), y0 = (int)Math.Floor(corners.Min(p => p.Y));
+        int x1 = (int)Math.Ceiling(corners.Max(p => p.X)), y1 = (int)Math.Ceiling(corners.Max(p => p.Y));
+        return PageTools.KeepOnly(sheet, frame.Rect.Shrink(-SheetCutMargin * dpi), new PixelBox(x0, y0, x1 - x0 + 1, y1 - y0 + 1), 0);
+    }
+
+    /// <summary>The page with a sticker sheet's edge painted white (see <see cref="StickerSheet"/>); null when it is no such sheet.</summary>
+    private static Pix? SheetOf(Pix page)
+    {
+        int dpi = page.XRes > 0 ? page.XRes : 300;
+        return StickerSheet(page, BedLayout.Group(ContentGuess.MarkText(page, BedAnalyzer.Analyze(page))), dpi)?.Page;
     }
 
     /// <summary>Resolution at which the bed is looked at for stickers.</summary>

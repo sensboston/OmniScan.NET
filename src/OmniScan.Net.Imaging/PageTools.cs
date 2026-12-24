@@ -496,6 +496,138 @@ public static class PageTools
         return copy;
     }
 
+    /// <summary>Paints everything outside <paramref name="keep"/> white (a sheet's edges, the glass around it).</summary>
+    /// <param name="within">Only this part of the page is painted (what will be looked at); null: all of it.</param>
+    public static Pix WhitenOutside(Pix page, RotatedRect keep, PixelBox? within = null)
+    {
+        Pix copy = page.Colormap is null ? Pix.Copy(null, page) : page.ConvertTo32();
+        int w = copy.Width, h = copy.Height, wpl = copy.Wpl;
+        uint[] data = copy.Data;
+        double rad = keep.Angle * Math.PI / 180, c = Math.Cos(rad), s = Math.Sin(rad);
+        double hw = keep.Width / 2, hh = keep.Height / 2;
+        int x0 = 0, y0 = 0, x1 = w, y1 = h;
+        if (within is { } box)
+        {
+            x0 = Math.Clamp(box.X, 0, w);
+            y0 = Math.Clamp(box.Y, 0, h);
+            x1 = Math.Clamp(box.Right, 0, w);
+            y1 = Math.Clamp(box.Bottom, 0, h);
+        }
+
+        for (int y = y0; y < y1; y++)
+        {
+            for (int x = x0; x < x1; x++)
+            {
+                // Into the rectangle's own axes: inside when both coordinates are within its half sides.
+                double dx = x - keep.Cx, dy = y - keep.Cy;
+                double u = dx * c + dy * s, v = -dx * s + dy * c;
+                if (Math.Abs(u) <= hw && Math.Abs(v) <= hh)
+                    continue;
+                switch (copy.Depth)
+                {
+                    case 32:
+                        data[y * wpl + x] = 0xFFFFFF00u;
+                        break;
+                    case 8:
+                        data[y * wpl + (x >> 2)] |= 0xFFu << (24 - 8 * (x & 3));
+                        break;
+                    case 1:
+                        data[y * wpl + (x >> 5)] &= ~(0x80000000u >> (x & 31));
+                        break;
+                }
+            }
+        }
+
+        return copy;
+    }
+
+    /// <summary>
+    /// One picture of several lying close (stickers on a sheet) on its own: within <paramref name="window"/>,
+    /// whatever drawing lies mostly outside <paramref name="keep"/> (a neighbor reaching in) is painted
+    /// white, then everything outside <paramref name="keep"/> grown by <paramref name="margin"/> pixels.
+    /// </summary>
+    public static Pix KeepOnly(Pix page, RotatedRect keep, PixelBox window, double margin)
+    {
+        Pix copy = page.Colormap is null ? Pix.Copy(null, page) : page.ConvertTo32();
+        int pw = copy.Width, ph = copy.Height;
+        int x0 = Math.Clamp(window.X, 0, pw), y0 = Math.Clamp(window.Y, 0, ph);
+        int w = Math.Clamp(window.Right, 0, pw) - x0, h = Math.Clamp(window.Bottom, 0, ph) - y0;
+        if (w > 0 && h > 0 && copy.ClipRectangle(Box.Create(x0, y0, w, h), out _) is { } clip)
+        {
+            byte[] gray = new byte[w * h], sat = new byte[w * h];
+            PixelAccess.ReadGrayAndSaturation(clip, gray, sat);
+            double rad = keep.Angle * Math.PI / 180, c = Math.Cos(rad), s = Math.Sin(rad);
+            bool Inside(int x, int y)
+            {
+                double dx = x0 + x - keep.Cx, dy = y0 + y - keep.Cy;
+                return Math.Abs(dx * c + dy * s) <= keep.Width / 2 && Math.Abs(-dx * s + dy * c) <= keep.Height / 2;
+            }
+
+            // Drawing: darker or more colored than the backing. Each connected piece is the picture's
+            // when most of it lies inside the frame.
+            int[] label = new int[w * h];
+            Stack<int> todo = new();
+            List<int> piece = [];
+            int next = 0;
+            for (int start = 0; start < w * h; start++)
+            {
+                if (label[start] != 0 || !(gray[start] < PieceGray || sat[start] > PieceSaturation))
+                    continue;
+                next++;
+                piece.Clear();
+                label[start] = next;
+                todo.Push(start);
+                int inside = 0;
+                while (todo.Count > 0)
+                {
+                    int i = todo.Pop();
+                    piece.Add(i);
+                    int px = i % w, py = i / w;
+                    if (Inside(px, py))
+                        inside++;
+                    for (int ny = Math.Max(0, py - 1); ny <= Math.Min(h - 1, py + 1); ny++)
+                    {
+                        for (int nx = Math.Max(0, px - 1); nx <= Math.Min(w - 1, px + 1); nx++)
+                        {
+                            int n = ny * w + nx;
+                            if (label[n] == 0 && (gray[n] < PieceGray || sat[n] > PieceSaturation))
+                            {
+                                label[n] = next;
+                                todo.Push(n);
+                            }
+                        }
+                    }
+                }
+
+                if (inside * 2 < piece.Count)
+                {
+                    foreach (int i in piece)
+                        SetWhite(copy, x0 + i % w, y0 + i / w);
+                }
+            }
+        }
+
+        return WhitenOutside(copy, keep.Shrink(-margin), window);
+    }
+
+    /// <summary>Drawing as told from a sticker sheet's backing: darker than this, or more colored.</summary>
+    private const int PieceGray = 200, PieceSaturation = 60;
+
+    private static void SetWhite(Pix pix, int x, int y)
+    {
+        uint[] data = pix.Data;
+        int wpl = pix.Wpl;
+        switch (pix.Depth)
+        {
+            case 32:
+                data[y * wpl + x] = 0xFFFFFF00u;
+                break;
+            case 8:
+                data[y * wpl + (x >> 2)] |= 0xFFu << (24 - 8 * (x & 3));
+                break;
+        }
+    }
+
     private const int LightGray = 215;
     private const int LightSaturation = 30;
     private const double LightRowShare = 0.6;

@@ -98,11 +98,16 @@ public static class BedAnalyzer
         return longest >= 0.2 * Math.Sqrt(Geometry.PolygonArea(hull)) ? angle : null;
     }
     private const int GroupGap = 15;         // 5 mm
+    private const int CloseSize = 7;         // 2.4 mm
     private const int MinBlobArea = 40;      // px at 75 dpi: smaller is dust
     private const int EdgeLineThickness = 6; // px at 75 dpi (2 mm)
     private const int EdgeLineLength = 40;   // px at 75 dpi (13 mm)
 
-    public static BedAnalysis Analyze(Pix page)
+    public static BedAnalysis Analyze(Pix page) => Analyze(page, GroupGap, CloseSize);
+
+    /// <param name="groupGap">Blobs closer than this (pixels at 75 dpi) are one object.</param>
+    /// <param name="closeSize">Gaps inside a blob this small (pixels at 75 dpi) are closed first.</param>
+    internal static BedAnalysis Analyze(Pix page, int groupGap, int closeSize)
     {
         int dpi = page.XRes > 0 ? page.XRes : 300;
         float k = Math.Min(1f, (float)WorkDpi / dpi);
@@ -139,10 +144,10 @@ public static class BedAnalyzer
         }
 
         ink.SetOrClearBorder(BorderClear, BorderClear, BorderClear, BorderClear, L.PIX_CLR);
-        Pix closed = Pix.CloseBrick(null, ink, 7, 7);
+        Pix closed = Pix.CloseBrick(null, ink, closeSize, closeSize);
         Boxa boxa = closed.ConnComp(out Pixa comps, 8);
 
-        List<Group> groups = GroupBlobs(boxa, comps, w, h);
+        List<Group> groups = GroupBlobs(boxa, comps, w, h, groupGap);
         List<BedObject> objects = [];
         PixelBox? content = null;
         double bedArea = (double)w * h;
@@ -270,7 +275,7 @@ public static class BedAnalyzer
     /// of a print lying at an angle reaches far past its corners, and two tilted prints an inch apart
     /// would become one.
     /// </summary>
-    private static List<Group> GroupBlobs(Boxa boxa, Pixa comps, int w, int h)
+    private static List<Group> GroupBlobs(Boxa boxa, Pixa comps, int w, int h, int groupGap)
     {
         // Blobs that count: dust and the shadows of paper or lid edges are dropped first (next to a
         // photo an edge shadow would merge with it and stretch its frame to the edge of the glass).
@@ -329,13 +334,13 @@ public static class BedAnalyzer
                     int n = ny * w + nx;
                     if (label[n] == 0)
                     {
-                        if (d + 1 > GroupGap / 2 + 1)
+                        if (d + 1 > groupGap / 2 + 1)
                             continue;
                         label[n] = label[p];
                         dist[n] = d + 1;
                         queue.Enqueue(n);
                     }
-                    else if (label[n] != label[p] && d + dist[n] + 1 <= GroupGap)
+                    else if (label[n] != label[p] && d + dist[n] + 1 <= groupGap)
                     {
                         parent[Find(label[n])] = Find(label[p]);
                     }
