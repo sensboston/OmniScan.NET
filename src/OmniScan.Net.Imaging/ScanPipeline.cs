@@ -198,8 +198,8 @@ public static class ScanPipeline
         return false;
     }
 
-    /// <summary>Width of a sticker sheet's edge (its outline, a shadow), inches: painted white with the glass around.</summary>
-    private const double SheetEdge = 0.12;
+    /// <summary>Width of a sticker sheet's edge (a thin outline), inches: painted white with the glass around; stickers come close to it.</summary>
+    private const double SheetEdge = 0.03;
 
     /// <summary>Gap between stickers on a sheet (pixels at 75 dpi, 1.3 mm) and the gaps closed inside one (0.7 mm).</summary>
     private const int SheetGroupGap = 4, SheetCloseSize = 2;
