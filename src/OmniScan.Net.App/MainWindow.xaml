@@ -40,7 +40,7 @@
 
     <!-- Settings. Locked while a scan is acquired and processed: the scan uses the values it started with,
          and a change made meanwhile would look as if it applied to it. (The panel scrolls still.) -->
-    <ScrollViewer Grid.Column="0" Grid.Row="0" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Grid.Column="0" Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False">
       <StackPanel Margin="16,4,16,16" IsEnabled="{Binding IsIdle}">
 
         <TextBlock Style="{StaticResource Caption}" Text="{x:Static local:Strings.Device}" />
@@ -203,7 +203,7 @@
             <TextBlock Text="{Binding Session.ReplaceText}" VerticalAlignment="Center" FontStyle="Italic"
                        Visibility="{Binding Session.HasReplaceTarget, Converter={StaticResource Bool}}" />
           </WrapPanel>
-          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel Orientation="Horizontal">
             <ItemsControl ItemsSource="{Binding Session.Pages}">
               <ItemsControl.ItemsPanel>
@@ -279,7 +279,7 @@
         </StackPanel>
 
         <!-- Files of the last scan: each can be turned by 90 degrees and is saved again at once. -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False"
                       Visibility="{Binding HasResults, Converter={StaticResource Bool}}">
           <ItemsControl ItemsSource="{Binding Results}" Margin="8,0,8,8">
             <ItemsControl.ItemsPanel>

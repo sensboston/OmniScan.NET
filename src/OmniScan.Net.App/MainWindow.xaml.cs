@@ -15,6 +15,23 @@ public partial class MainWindow : Window
         DataContext = model;
         InitializeComponent();
         RestorePlacement(model.Settings.Window);
+        model.PropertyChanged += OnModelChanged;
+    }
+
+    /// <summary>
+    /// The Scan button is disabled while a scan runs and loses the keyboard focus: it gets it back after,
+    /// unless the focus went on to another control meanwhile.
+    /// </summary>
+    private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainViewModel.IsBusy) || _model.IsBusy)
+            return;
+        // After the commands are enabled again.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (IsActive && !_model.IsBusy && System.Windows.Input.Keyboard.FocusedElement is null or Window)
+                ScanButton.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private bool _noPrompt;
