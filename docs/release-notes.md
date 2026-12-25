@@ -1,11 +1,8 @@
-**What's new in 1.3.7**
+**What's new in 1.4.0**
 
 - **Keys**: Enter scans, F3 shows a preview (both can be changed in Settings), Esc stops a scan under way.
-- **Stickers** switched on after a scan was saved cuts the same scan into stickers, without scanning again;
-  a sheet of stickers is offered as stickers too.
-- **Scanner button** — in Settings: a scan button on the scanner starts OmniScan and scans
-  (scanners whose driver reports its buttons to Windows; off by default).
-- **Stickers** (PNG) cut a sheet of stickers into its stickers, each along its outline.
+- **Stickers** (PNG) cut a sheet of stickers into its stickers, each along its outline. Switched on after
+  a scan was saved, they cut that scan without scanning again.
 - **Zoom on the preview**: the mouse wheel zooms, the middle button moves the picture, a double click
   shows it whole.
 - **Enhance** — a new checkbox: clear contrast for documents, photos and stickers. **Remove paper color**
