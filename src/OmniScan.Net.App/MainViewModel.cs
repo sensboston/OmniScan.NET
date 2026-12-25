@@ -13,7 +13,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using OmniScan.Net.Assist;
 using OmniScan.Net.Core;
-using OmniScan.Net.Scanning;
 using OmniScan.Net.Imaging;
 using OmniScan.Net.Ocr;
 using OmniScan.Net.Remote;
@@ -221,7 +220,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 _settings.DeviceId = value.Id;
                 ScheduleSave();
-                _capabilities = LoadCapabilitiesAsync(value);
+                _ = LoadCapabilitiesAsync(value);
             }
 
             OnPropertyChanged(nameof(Rotation));
@@ -973,53 +972,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         finally
         {
             _isSearching = false;
-            _devicesKnown = true;
             RaiseCommands();
-            TryButtonScan();
         }
-    }
-
-    private Task _capabilities = Task.CompletedTask;
-    private bool _devicesKnown;
-    private bool _buttonScan;
-    private string? _buttonDevice;
-
-    /// <summary>
-    /// A scan button was pressed on a scanner: a scan (never a preview) with the settings as they are, on
-    /// that scanner; in a PDF, the next page. Waits for the scanner list when it is not there yet; a press
-    /// while a scan is running is let go.
-    /// </summary>
-    /// <param name="wiaDeviceId">The WIA id Windows gave with the press; null: the scanner here selected, or the first.</param>
-    public void RequestButtonScan(string? wiaDeviceId)
-    {
-        _buttonScan = true;
-        _buttonDevice = wiaDeviceId;
-        TryButtonScan();
-    }
-
-    private void TryButtonScan()
-    {
-        if (!_buttonScan || !_devicesKnown || _isSearching)
-            return;
-        _buttonScan = false;
-        if (IsBusy)
-            return;
-
-        // Only a scanner attached here has buttons that come to this computer.
-        static bool Here(ScannerDevice d) => d.Id.StartsWith(WiaBackend.IdPrefix, StringComparison.Ordinal);
-        ScannerDevice? device = _buttonDevice is { } id ? Devices.FirstOrDefault(d => d.Id == WiaBackend.IdPrefix + id) : null;
-        device ??= Device is { } selected && Here(selected) ? selected : Devices.FirstOrDefault(Here);
-        if (device is null)
-            return;
-        Device = device;
-        _ = ScanAfterCapabilitiesAsync();
-    }
-
-    private async Task ScanAfterCapabilitiesAsync()
-    {
-        await _capabilities;
-        if (CanScan())
-            await ScanAsync(preview: false);
     }
 
     /// <summary>Stores the window placement and writes settings immediately (on close).</summary>
