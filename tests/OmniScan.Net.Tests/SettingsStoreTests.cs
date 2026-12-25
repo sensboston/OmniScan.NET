@@ -39,6 +39,8 @@ public sealed class SettingsStoreTests
             WhitePaper = true,
             AutoContinueSeconds = 25,
             CheckUpdates = false,
+            ScanKey = "F5",
+            PreviewKey = "None",
             UpdateChecked = new System.DateTime(2026, 11, 25, 22, 47, 32, System.DateTimeKind.Utc),
             SkipVersion = "1.2.0",
             ServerEnabled = true,
@@ -63,6 +65,8 @@ public sealed class SettingsStoreTests
         Assert.True(loaded.WhitePaper);
         Assert.Equal(25, loaded.AutoContinueSeconds);
         Assert.False(loaded.CheckUpdates);
+        Assert.Equal("F5", loaded.ScanKey);
+        Assert.Equal("None", loaded.PreviewKey);
         Assert.Equal(new System.DateTime(2026, 11, 25, 22, 47, 32, System.DateTimeKind.Utc), loaded.UpdateChecked);
         Assert.Equal("1.2.0", loaded.SkipVersion);
         Assert.True(loaded.ServerEnabled);

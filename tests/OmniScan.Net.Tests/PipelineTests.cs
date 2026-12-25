@@ -669,6 +669,66 @@ public sealed class PipelineTests
         Assert.InRange(photo.Width, 4.8 * Dpi, 5.1 * Dpi);
     }
 
+    /// <summary>A sticker sheet's edge: a thin gray outline of the backing, inches.</summary>
+    private static void SheetEdge(Pix bed, double x0In, double y0In, double wIn, double hIn)
+    {
+        int x0 = (int)(x0In * Dpi), y0 = (int)(y0In * Dpi), x1 = (int)((x0In + wIn) * Dpi), y1 = (int)((y0In + hIn) * Dpi);
+        uint[] data = bed.Data;
+        int wpl = bed.Wpl;
+        for (int y = y0; y <= y1; y++)
+        {
+            for (int x = x0; x <= x1; x++)
+            {
+                if (x - x0 < 2 || x1 - x < 2 || y - y0 < 2 || y1 - y < 2)
+                    data[y * wpl + x] = 0x90909000u;
+            }
+        }
+    }
+
+    [Fact]
+    public void Stickers_OnASheet_AreCutOneByOne()
+    {
+        // Three stickers 2.5 mm apart (between their white borders) on a backing whose edge shows: one thing on the glass.
+        Pix bed = Bed(254, 254);
+        SheetEdge(bed, 1.0, 1.0, 5.6, 3.0);
+        Sticker(bed, 2.2, 2.5, 0.6);
+        Sticker(bed, 3.6, 2.5, 0.6, seed: 3);
+        Sticker(bed, 5.0, 2.5, 0.6, seed: 4);
+
+        PipelineResult stickers = ScanPipeline.Process(bed, PipelineOptions.All with { Stickers = true });
+
+        Assert.Equal(3, stickers.Images.Count);
+        Assert.All(stickers.Images, i => Assert.Equal(4, i.Spp));
+        Assert.All(stickers.Images, i => Assert.InRange(i.Width, 1.1 * Dpi, 1.5 * Dpi));
+    }
+
+    [Fact]
+    public void Stickers_APageOfText_IsNotCutIntoWords()
+    {
+        Pix bed = Bed(254, 254);
+        SheetEdge(bed, 1.0, 1.0, 6.5, 9.0);
+        TextBlock(bed, 1.5, 1.5, 5.5, 2.0);
+        TextBlock(bed, 1.5, 4.0, 5.5, 3.0);
+        TextBlock(bed, 1.5, 7.5, 3.0, 1.5);
+
+        PipelineResult stickers = ScanPipeline.Process(bed, PipelineOptions.All with { Stickers = true });
+        PipelineResult plain = ScanPipeline.Process(bed, PipelineOptions.All);
+
+        Assert.Equal(plain.Images.Count, stickers.Images.Count);
+    }
+
+    [Fact]
+    public void Stickers_OneBigSticker_IsNotASheet()
+    {
+        Pix bed = Bed(254, 254);
+        Sticker(bed, 4.0, 4.0, 1.4);
+
+        PipelineResult result = ScanPipeline.Process(bed, PipelineOptions.All with { Stickers = true });
+
+        Pix sticker = Assert.Single(result.Images);
+        Assert.Equal(4, sticker.Spp);
+    }
+
     [Fact]
     public void Stickers_Off_CutsRectangles()
     {

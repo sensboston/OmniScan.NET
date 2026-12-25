@@ -136,11 +136,18 @@ public static class ScanSaver
         Pix page = Prepare(frame, rotation);
         IReadOnlyList<CutFrame> frames = ScanPipeline.Plan(page, processing);
         if (processing.Stickers)
-            frames = frames.Select(f => f with { Outline = ScanPipeline.OutlineOf(page, f, processing) }).ToList();
+        {
+            IReadOnlyList<IReadOnlyList<(double X, double Y)>?> outlines = ScanPipeline.OutlinesOf(page, frames, processing);
+            frames = frames.Select((f, i) => f with { Outline = outlines[i] }).ToList();
+        }
         ContentKind content = guessContent ? ContentGuess.Classify(page) : ContentKind.Unknown;
         bool stickers = guessStickers && content != ContentKind.Document && ScanPipeline.LooksLikeStickers(page);
-        // The preview shows white paper when that is asked for (the frames are found on the scan as it is).
-        Pix shown = processing.WhitePaper ? PageTools.WhitenBedPaper(page) : page;
+        // The preview shows white paper when that is asked for (the frames are found on the scan as it is),
+        // as the files will have it: photos keep their paper, so a bed with photos is shown as it is.
+        bool documents = frames.All(f => f.Kind == ItemKind.Document);
+        Pix shown = processing.WhitePaper && documents ? PageTools.WhitenBedPaper(page) : page;
+        if (processing.Enhance)
+            shown = PageTools.Enhance(shown);
         return new PreviewResult(PreviewWithOutlines(shown, []), frames.Select(f => f.Normalize(page.Width)).ToList(), content, stickers);
     }
 

@@ -157,32 +157,8 @@ public static class PageTools
     /// <summary>Up to this share of the paper's brightness, a pixel is black.</summary>
     private const double InkBlack = 0.08;
 
-    /// <summary>
-    /// The darkest print of the sheet becomes black even when it is not (a light toner, a pale copy), as
-    /// auto levels do: the black level goes up to the print's darkest share of the paper's brightness
-    /// (found at <see cref="DarkestShare"/> of the sheet), but never above this.
-    /// </summary>
-    private const double InkBlackMax = 0.6;
-
-    /// <summary>Share of the whole sheet left darker than its black level (made black), as auto levels clip.</summary>
-    private const double DarkestShare = 0.006;
-
-    /// <summary>Brightness relative to the paper below which a pixel counts as print, for the black level.</summary>
-    private const double PrintBelow = 0.7;
-
-    /// <summary>
-    /// For a print as pale as it gets (black level at <see cref="InkBlackMax"/>) the levels are set as
-    /// auto levels do: straight (no extra weight to the middle grays), white only from this share of the
-    /// paper's brightness on, so that light strokes and a stamp in gray stay. From <see cref="PaleFrom"/> on,
-    /// in proportion.
-    /// </summary>
-    private const double PalePaperWhite = 0.98;
-
-    /// <summary>
-    /// Black level from which a print counts as pale. Below it (usual print, a little gray) only the black
-    /// level moves: the white stays at <see cref="PaperWhite"/>, so that show-through and tints still go.
-    /// </summary>
-    private const double PaleFrom = 0.3;
+    /// <summary>Channels this far apart (max - min) make a colored mark, left out of the faint print darkening.</summary>
+    private const int ColoredMark = 48;
 
     /// <summary>A little more weight to the middle grays, so that tinted panels and drawings stay readable.</summary>
     private const double MidGray = 1.15;
@@ -200,12 +176,17 @@ public static class PageTools
     /// <param name="paperArea">Where the paper is (null: anywhere on the image), see <see cref="WhitenBedPaper"/>.</param>
     public static Pix WhitenPaper(Pix sheet, PixelBox? paperArea = null) => WhitenPaper(sheet, out _, paperArea);
 
+    /// <summary>The color of the paper on a whole-bed scan (looked for where the objects are), or null.</summary>
+    public static PaperTone? BedPaperTone(Pix page) =>
+        PaperColor(page, BedAnalyzer.Analyze(page).Content) is { } c ? new PaperTone(c.R, c.G, c.B) : null;
+
     /// <param name="faint">Where faint print was darkened and how much of the image (null when nothing was).</param>
-    public static Pix WhitenPaper(Pix sheet, out FaintArea? faint, PixelBox? paperArea = null)
+    /// <param name="tone">The paper's color when it is known already (found before the page was turned).</param>
+    public static Pix WhitenPaper(Pix sheet, out FaintArea? faint, PixelBox? paperArea = null, PaperTone? tone = null)
     {
         faint = null;
         if (sheet.Depth is not (8 or 32) || sheet.Colormap is not null || sheet.Width < 64 || sheet.Height < 64
-            || PaperColor(sheet, paperArea) is not { } paper)
+            || (tone is { } t ? (t.R, t.G, t.B) : PaperColor(sheet, paperArea)) is not { } paper)
             return sheet;
 
         int w = sheet.Width, h = sheet.Height, swpl = sheet.Wpl;
@@ -228,8 +209,6 @@ public static class PageTools
             }
         });
 
-        double inkBlack = InkBlackOf(relative);
-
         float[] darkness = new float[w * h];
         for (int i = 0; i < darkness.Length; i++)
             darkness[i] = Math.Clamp(1 - relative[i], 0, 1);
@@ -239,7 +218,7 @@ public static class PageTools
 
         if (sheet.Depth == 32 && !colored)
         {
-            byte[] lr = Levels(paper.R, inkBlack), lg = Levels(paper.G, inkBlack), lb = Levels(paper.B, inkBlack);
+            byte[] lr = Levels(paper.R), lg = Levels(paper.G), lb = Levels(paper.B);
             Pix color = Pix.Create(w, h, 32);
             color.SetResolution(sheet.XRes, sheet.YRes);
             uint[] dst = color.Data;
@@ -249,7 +228,9 @@ public static class PageTools
                 for (int x = 0; x < w; x++)
                 {
                     uint p = src[y * swpl + x];
-                    byte l = limit[y * w + x];
+                    // A colored mark (a stamp, a signature in blue ink) is not faint print: its colors stay.
+                    int pr = (int)(p >> 24), pg = (int)((p >> 16) & 0xff), pb = (int)((p >> 8) & 0xff);
+                    byte l = Math.Max(pr, Math.Max(pg, pb)) - Math.Min(pr, Math.Min(pg, pb)) >= ColoredMark ? (byte)255 : limit[y * w + x];
                     dst[y * cwpl + x] = ((uint)Math.Min(lr[p >> 24], l) << 24) | ((uint)Math.Min(lg[(p >> 16) & 0xff], l) << 16)
                                         | ((uint)Math.Min(lb[(p >> 8) & 0xff], l) << 8);
                 }
@@ -267,7 +248,7 @@ public static class PageTools
             for (int x = 0; x < w; x++)
             {
                 int i = y * w + x;
-                g[y * gwpl + (x >> 2)] |= (uint)Math.Min(Level(relative[i], inkBlack), limit[i]) << (24 - 8 * (x & 3));
+                g[y * gwpl + (x >> 2)] |= (uint)Math.Min(Level(relative[i]), limit[i]) << (24 - 8 * (x & 3));
             }
         });
 
@@ -283,39 +264,90 @@ public static class PageTools
         return t;
     }
 
-    private static byte[] Levels(int paper, double inkBlack)
+    private static byte[] Levels(int paper)
     {
         byte[] t = new byte[256];
         for (int v = 0; v < 256; v++)
-            t[v] = Level((double)v / Math.Max(1, paper), inkBlack);
+            t[v] = Level((double)v / Math.Max(1, paper));
         return t;
     }
 
+    /// <summary>Share of the image left darker than the new black, and lighter than the new white (auto contrast).</summary>
+    private const double EnhanceClipDark = 0.005, EnhanceClipLight = 0.001;
+
+    /// <summary>A range of levels narrower than this is a blank or flat image: it is not stretched.</summary>
+    private const int EnhanceMinRange = 32;
+
     /// <summary>
-    /// The black level of a sheet: <see cref="InkBlack"/> for print as dark as usual, higher for a pale one
-    /// (see <see cref="InkBlackMax"/>). Too little print to tell (an almost empty sheet) keeps the usual.
+    /// "Enhance": auto contrast, as a photo editor does it. The darkest levels of the image become black
+    /// and the lightest white, the rest stretched straight in between, all channels together (so colors
+    /// keep their hue: a blue stamp stays blue, a sepia print stays sepia). Gray and color images;
+    /// black and white is returned as it is. The alpha of a cut-out shape is kept.
     /// </summary>
-    private static double InkBlackOf(float[] relative)
+    public static Pix Enhance(Pix image)
     {
-        const int Bins = 512;
-        int[] counts = new int[Bins];
-        long print = 0;
-        foreach (float r in relative)
+        if (image.Depth is not (8 or 32) || image.Colormap is not null)
+            return image;
+        int w = image.Width, h = image.Height, wpl = image.Wpl;
+        uint[] data = image.Data;
+        bool color = image.Depth == 32;
+        long[] counts = new long[256];
+        long total = 0;
+        for (int y = 0; y < h; y++)
         {
-            if (r < PrintBelow)
+            for (int x = 0; x < w; x++)
             {
-                counts[Math.Clamp((int)(r * Bins), 0, Bins - 1)]++;
-                print++;
+                uint p = data[y * wpl + (color ? x : x >> 2)];
+                if (color)
+                {
+                    if (image.Spp == 4 && (p & 0xff) == 0)
+                        continue;   // transparent around a sticker
+                    counts[p >> 24]++;
+                    counts[(p >> 16) & 0xff]++;
+                    counts[(p >> 8) & 0xff]++;
+                    total += 3;
+                }
+                else
+                {
+                    counts[(p >> (24 - 8 * (x & 3))) & 0xff]++;
+                    total++;
+                }
             }
         }
 
-        if (print < relative.Length / 1000)
-            return InkBlack;
-        long target = (long)(relative.Length * DarkestShare), seen = 0;
-        int bin = 0;
-        for (; bin < Bins && seen + counts[bin] <= target; bin++)
-            seen += counts[bin];
-        return Math.Clamp((double)bin / Bins, InkBlack, InkBlackMax);
+        if (total == 0)
+            return image;
+        int low = 0, high = 255;
+        for (long seen = 0; low < 255 && seen + counts[low] <= total * EnhanceClipDark; low++)
+            seen += counts[low];
+        for (long seen = 0; high > 0 && seen + counts[high] <= total * EnhanceClipLight; high--)
+            seen += counts[high];
+        if (high - low < EnhanceMinRange || (low == 0 && high == 255))
+            return image;
+
+        byte[] map = new byte[256];
+        for (int v = 0; v < 256; v++)
+            map[v] = (byte)Math.Clamp((int)Math.Round((v - low) * 255.0 / (high - low)), 0, 255);
+        Pix result = Pix.Copy(null, image);
+        uint[] dst = result.Data;
+        System.Threading.Tasks.Parallel.For(0, h, y =>
+        {
+            for (int x = 0; x < w; x++)
+            {
+                int i = y * wpl + (color ? x : x >> 2);
+                uint p = dst[i];
+                if (color)
+                {
+                    dst[i] = ((uint)map[p >> 24] << 24) | ((uint)map[(p >> 16) & 0xff] << 16) | ((uint)map[(p >> 8) & 0xff] << 8) | (p & 0xff);
+                }
+                else
+                {
+                    int shift = 24 - 8 * (x & 3);
+                    dst[i] = (p & ~(0xffu << shift)) | ((uint)map[(p >> shift) & 0xff] << shift);
+                }
+            }
+        });
+        return result;
     }
 
     /// <summary>
@@ -329,13 +361,17 @@ public static class PageTools
     /// <inheritdoc cref="WhitenBedPaper(Pix)"/>
     public static Pix WhitenBedPaper(Pix page, out FaintArea? faint) => WhitenPaper(page, out faint, BedAnalyzer.Analyze(page).Content);
 
+    /// <inheritdoc cref="WhitenBedPaper(Pix)"/>
+    /// <param name="tone">The paper's color found before the page was straightened (see <see cref="BedPaperTone"/>):
+    /// turned, the shadow along the glass edge lies across the page and would join the sheet as one object.</param>
+    public static Pix WhitenBedPaper(Pix page, out FaintArea? faint, PaperTone? tone) =>
+        tone is null ? WhitenBedPaper(page, out faint) : WhitenPaper(page, out faint, null, tone);
+
     /// <summary>Brightness relative to the paper (1 = paper) to an output level, as a copier sets it.</summary>
-    private static byte Level(double relative, double inkBlack)
+    private static byte Level(double relative)
     {
-        double pale = Math.Clamp((inkBlack - PaleFrom) / (InkBlackMax - PaleFrom), 0, 1);
-        double paperWhite = PaperWhite + (PalePaperWhite - PaperWhite) * pale, midGray = MidGray + (1 - MidGray) * pale;
-        double t = Math.Clamp((relative - inkBlack) / (paperWhite - inkBlack), 0, 1);
-        return (byte)Math.Round(Math.Pow(t, midGray) * 255);
+        double t = Math.Clamp((relative - InkBlack) / (PaperWhite - InkBlack), 0, 1);
+        return (byte)Math.Round(Math.Pow(t, MidGray) * 255);
     }
 
     /// <summary>Share of a sheet that is its paper, at least (a photo is rarely so much of one even color).</summary>
@@ -460,6 +496,138 @@ public static class PageTools
         return copy;
     }
 
+    /// <summary>Paints everything outside <paramref name="keep"/> white (a sheet's edges, the glass around it).</summary>
+    /// <param name="within">Only this part of the page is painted (what will be looked at); null: all of it.</param>
+    public static Pix WhitenOutside(Pix page, RotatedRect keep, PixelBox? within = null)
+    {
+        Pix copy = page.Colormap is null ? Pix.Copy(null, page) : page.ConvertTo32();
+        int w = copy.Width, h = copy.Height, wpl = copy.Wpl;
+        uint[] data = copy.Data;
+        double rad = keep.Angle * Math.PI / 180, c = Math.Cos(rad), s = Math.Sin(rad);
+        double hw = keep.Width / 2, hh = keep.Height / 2;
+        int x0 = 0, y0 = 0, x1 = w, y1 = h;
+        if (within is { } box)
+        {
+            x0 = Math.Clamp(box.X, 0, w);
+            y0 = Math.Clamp(box.Y, 0, h);
+            x1 = Math.Clamp(box.Right, 0, w);
+            y1 = Math.Clamp(box.Bottom, 0, h);
+        }
+
+        for (int y = y0; y < y1; y++)
+        {
+            for (int x = x0; x < x1; x++)
+            {
+                // Into the rectangle's own axes: inside when both coordinates are within its half sides.
+                double dx = x - keep.Cx, dy = y - keep.Cy;
+                double u = dx * c + dy * s, v = -dx * s + dy * c;
+                if (Math.Abs(u) <= hw && Math.Abs(v) <= hh)
+                    continue;
+                switch (copy.Depth)
+                {
+                    case 32:
+                        data[y * wpl + x] = 0xFFFFFF00u;
+                        break;
+                    case 8:
+                        data[y * wpl + (x >> 2)] |= 0xFFu << (24 - 8 * (x & 3));
+                        break;
+                    case 1:
+                        data[y * wpl + (x >> 5)] &= ~(0x80000000u >> (x & 31));
+                        break;
+                }
+            }
+        }
+
+        return copy;
+    }
+
+    /// <summary>
+    /// One picture of several lying close (stickers on a sheet) on its own: within <paramref name="window"/>,
+    /// whatever drawing lies mostly outside <paramref name="keep"/> (a neighbor reaching in) is painted
+    /// white, then everything outside <paramref name="keep"/> grown by <paramref name="margin"/> pixels.
+    /// </summary>
+    public static Pix KeepOnly(Pix page, RotatedRect keep, PixelBox window, double margin)
+    {
+        Pix copy = page.Colormap is null ? Pix.Copy(null, page) : page.ConvertTo32();
+        int pw = copy.Width, ph = copy.Height;
+        int x0 = Math.Clamp(window.X, 0, pw), y0 = Math.Clamp(window.Y, 0, ph);
+        int w = Math.Clamp(window.Right, 0, pw) - x0, h = Math.Clamp(window.Bottom, 0, ph) - y0;
+        if (w > 0 && h > 0 && copy.ClipRectangle(Box.Create(x0, y0, w, h), out _) is { } clip)
+        {
+            byte[] gray = new byte[w * h], sat = new byte[w * h];
+            PixelAccess.ReadGrayAndSaturation(clip, gray, sat);
+            double rad = keep.Angle * Math.PI / 180, c = Math.Cos(rad), s = Math.Sin(rad);
+            bool Inside(int x, int y)
+            {
+                double dx = x0 + x - keep.Cx, dy = y0 + y - keep.Cy;
+                return Math.Abs(dx * c + dy * s) <= keep.Width / 2 && Math.Abs(-dx * s + dy * c) <= keep.Height / 2;
+            }
+
+            // Drawing: darker or more colored than the backing. Each connected piece is the picture's
+            // when most of it lies inside the frame.
+            int[] label = new int[w * h];
+            Stack<int> todo = new();
+            List<int> piece = [];
+            int next = 0;
+            for (int start = 0; start < w * h; start++)
+            {
+                if (label[start] != 0 || !(gray[start] < PieceGray || sat[start] > PieceSaturation))
+                    continue;
+                next++;
+                piece.Clear();
+                label[start] = next;
+                todo.Push(start);
+                int inside = 0;
+                while (todo.Count > 0)
+                {
+                    int i = todo.Pop();
+                    piece.Add(i);
+                    int px = i % w, py = i / w;
+                    if (Inside(px, py))
+                        inside++;
+                    for (int ny = Math.Max(0, py - 1); ny <= Math.Min(h - 1, py + 1); ny++)
+                    {
+                        for (int nx = Math.Max(0, px - 1); nx <= Math.Min(w - 1, px + 1); nx++)
+                        {
+                            int n = ny * w + nx;
+                            if (label[n] == 0 && (gray[n] < PieceGray || sat[n] > PieceSaturation))
+                            {
+                                label[n] = next;
+                                todo.Push(n);
+                            }
+                        }
+                    }
+                }
+
+                if (inside * 2 < piece.Count)
+                {
+                    foreach (int i in piece)
+                        SetWhite(copy, x0 + i % w, y0 + i / w);
+                }
+            }
+        }
+
+        return WhitenOutside(copy, keep.Shrink(-margin), window);
+    }
+
+    /// <summary>Drawing as told from a sticker sheet's backing: darker than this, or more colored.</summary>
+    private const int PieceGray = 200, PieceSaturation = 60;
+
+    private static void SetWhite(Pix pix, int x, int y)
+    {
+        uint[] data = pix.Data;
+        int wpl = pix.Wpl;
+        switch (pix.Depth)
+        {
+            case 32:
+                data[y * wpl + x] = 0xFFFFFF00u;
+                break;
+            case 8:
+                data[y * wpl + (x >> 2)] |= 0xFFu << (24 - 8 * (x & 3));
+                break;
+        }
+    }
+
     private const int LightGray = 215;
     private const int LightSaturation = 30;
     private const double LightRowShare = 0.6;
@@ -468,10 +636,16 @@ public static class PageTools
     public static double FindSkew(Pix page)
     {
         Pix binary = Binarize(page);
-        if (!binary.FindSkew(out float angle, out float conf) || conf < 3.0f || Math.Abs(angle) < 0.1f)
+        // Leptonica's own sweep covers 7 degrees each way: a slip put on the glass as it came lies
+        // further off than that. A wider sweep, the same steps.
+        if (!binary.FindSkewSweepAndSearch(out float angle, out float conf, 4, 2, SkewRange, 1.0f, 0.01f)
+            || conf < 3.0f || Math.Abs(angle) < 0.1f)
             return 0;
         return angle;
     }
+
+    /// <summary>How far each way the text lines of a page are looked for, degrees.</summary>
+    private const float SkewRange = 15.0f;
 
     /// <summary>Rotates by a small angle (degrees, clockwise positive) keeping the size, filling with white.</summary>
     public static Pix RotateSmall(Pix page, double degrees) =>
@@ -483,10 +657,12 @@ public static class PageTools
     /// </summary>
     public static int? FindTextRotation(Pix page, float minConfidence = 8.0f)
     {
+        if (ReadTurn?.Invoke(page) is int byReading)
+            return byReading;
         Pix binary = Binarize(page);
         binary.OrientDetect(out float up, out float left, 0, 0);
         int decision = Pix.MakeOrientDecision(up, left, minConfidence, 0, 0);
-        return decision switch
+        int? turn = decision switch
         {
             L.L_TEXT_ORIENT_UP => 0,
             L.L_TEXT_ORIENT_LEFT => 90,
@@ -494,7 +670,27 @@ public static class PageTools
             L.L_TEXT_ORIENT_RIGHT => 270,
             _ => null,
         };
+
+        // The letter shapes are those of Latin text (ascenders above, descenders below): Cyrillic, whose
+        // small letters have mostly descenders, looks upside down to them, and Chinese or Japanese have
+        // neither. A turn is made only when reading the page does not say otherwise.
+        if (turn is int t and not 0 && ReadingSays?.Invoke(page, t) is bool better)
+            return better ? t : 0;
+        return turn;
     }
+
+    /// <summary>
+    /// Whether the page reads better turned (true), worse (false) or the reading cannot tell (null); set
+    /// by the program to the text recognition of Windows, which knows the scripts of the user's languages.
+    /// </summary>
+    public static Func<Pix, int, bool?>? ReadingSays { get; set; }
+
+    /// <summary>
+    /// Which way up a page is by reading it alone (clockwise turn; 0 when it cannot tell), set by the
+    /// program for users of other scripts than Latin: the letter shapes are no help there (upside-down
+    /// Cyrillic looks upright to them). Null from it: not for this user, the letter shapes decide.
+    /// </summary>
+    public static Func<Pix, int?>? ReadTurn { get; set; }
 
     internal static Pix Binarize(Pix page)
     {
@@ -538,3 +734,6 @@ public static class PageTools
         return m;
     }
 }
+
+/// <summary>The color of a sheet's paper.</summary>
+public readonly record struct PaperTone(int R, int G, int B);

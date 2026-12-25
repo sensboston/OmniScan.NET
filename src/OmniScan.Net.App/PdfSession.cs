@@ -313,8 +313,8 @@ public sealed class PdfSession : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsCountingDown));
     }
 
-    /// <summary>Makes the paper of every page white, or puts the pages back as scanned; shows the last page.</summary>
-    internal async Task SetWhitePaperAsync(bool whitePaper)
+    /// <summary>Makes the paper of every page white and enhances it, or not; shows the last page.</summary>
+    internal async Task SetProcessingAsync(bool whitePaper, bool enhance)
     {
         IsBusy = true;
         try
@@ -326,7 +326,7 @@ public sealed class PdfSession : INotifyPropertyChanged
                 bool last = ReferenceEquals(item, Pages[^1]);
                 (PdfPage changed, BitmapSource thumb, BitmapSource? view) = await Task.Run(() =>
                 {
-                    PdfPage c = PdfPages.WithWhitePaper(source, whitePaper);
+                    PdfPage c = PdfPages.With(source, whitePaper, enhance);
                     return (c, ResultItem.LoadBitmap(c.ThumbnailBmp), last ? ResultItem.LoadBitmap(PdfPages.PreviewBmp(c)) : null);
                 });
                 item.Page = changed;

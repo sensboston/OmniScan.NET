@@ -58,12 +58,14 @@ public sealed class EditableFrame : INotifyPropertyChanged
 /// Shows the preview of the bed with the frames that will be cut, and lets the user change them:
 /// drag inside a frame to move it, drag a corner or a side to resize, drag the round knob to turn,
 /// drag on an empty spot to draw a new frame; Delete or the context menu removes the selected one.
+/// The mouse wheel zooms in and out around the pointer, the middle button drags the zoomed picture,
+/// a double click on an empty spot shows it whole again.
 /// </summary>
 public sealed class FrameEditor : FrameworkElement
 {
     public static readonly DependencyProperty SourceProperty = DependencyProperty.Register(
         nameof(Source), typeof(BitmapSource), typeof(FrameEditor),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnSourceChanged));
 
     public static readonly DependencyProperty FramesProperty = DependencyProperty.Register(
         nameof(Frames), typeof(ObservableCollection<EditableFrame>), typeof(FrameEditor),
@@ -82,6 +84,9 @@ public sealed class FrameEditor : FrameworkElement
     private const double MinSide = 12;
     private const double SnapDegrees = 2.5;
 
+    /// <summary>Closest zoom, times the whole picture; one wheel notch zooms by <see cref="ZoomStep"/>.</summary>
+    private const double MaxZoom = 6, ZoomStep = 1.2;
+
     private static readonly Brush FrameBrush = Freeze(new SolidColorBrush(Color.FromRgb(0, 200, 120)));
     private static readonly Brush HandleFill = Freeze(new SolidColorBrush(Colors.White));
     private static readonly Pen FramePen = Freeze(new Pen(FrameBrush, 2));
@@ -95,8 +100,16 @@ public sealed class FrameEditor : FrameworkElement
     private RotatedRect _dragOriginal;
     private Rect? _drawing;
 
+    // Zoom: times the fitted picture, and how far its center is moved from the fitted center (screen pixels).
+    private double _zoom = 1;
+    private Vector _pan;
+    private bool _panning;
+    private Point _panStart;
+    private Vector _panOriginal;
+
     public FrameEditor()
     {
+        ClipToBounds = true;
         Focusable = true;
         FocusVisualStyle = null;
         ContextMenu menu = new();
@@ -185,9 +198,67 @@ public sealed class FrameEditor : FrameworkElement
             dc.DrawRectangle(null, DrawPen, d);
     }
 
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        base.OnMouseWheel(e);
+        if (FittedRect() is not { } fitted || ImageRect() is not { } image)
+            return;
+        double zoom = Math.Clamp(_zoom * Math.Pow(ZoomStep, e.Delta / 120.0), 1, MaxZoom);
+        if (zoom == _zoom)
+            return;
+
+        // The spot under the pointer stays under it.
+        Point p = e.GetPosition(this);
+        double u = (p.X - image.X) / image.Width, v = (p.Y - image.Y) / image.Height;
+        double w = fitted.Width * zoom, h = fitted.Height * zoom;
+        _zoom = zoom;
+        _pan = new Vector(p.X - u * w - (fitted.X + fitted.Width / 2 - w / 2), p.Y - v * h - (fitted.Y + fitted.Height / 2 - h / 2));
+        ClampPan(fitted);
+        InvalidateVisual();
+        e.Handled = true;
+    }
+
+    protected override void OnMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.ChangedButton != MouseButton.Middle || _zoom <= 1)
+            return;
+        _panning = true;
+        _panStart = e.GetPosition(this);
+        _panOriginal = _pan;
+        Cursor = Cursors.SizeAll;
+        CaptureMouse();
+        e.Handled = true;
+    }
+
+    protected override void OnMouseUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (e.ChangedButton != MouseButton.Middle || !_panning)
+            return;
+        _panning = false;
+        ReleaseMouseCapture();
+        Cursor = null;
+        e.Handled = true;
+    }
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
+        // A double click on an empty spot: the whole picture again.
+        if (e.ClickCount == 2 && _zoom > 1 && ImageRect() is { } shown
+            && Frames?.Any(f => Inside(ScreenCorners(f.Rect, shown), e.GetPosition(this))) != true)
+        {
+            _zoom = 1;
+            _pan = default;
+            _drag = Drag.None;
+            _drawing = null;
+            ReleaseMouseCapture();
+            InvalidateVisual();
+            e.Handled = true;
+            return;
+        }
+
         if (!IsEditable || Frames is null || ImageRect() is not { } image)
             return;
         Focus();
@@ -215,6 +286,15 @@ public sealed class FrameEditor : FrameworkElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (_panning)
+        {
+            _pan = _panOriginal + (e.GetPosition(this) - _panStart);
+            if (FittedRect() is { } fitted)
+                ClampPan(fitted);
+            InvalidateVisual();
+            return;
+        }
+
         if (!IsEditable || ImageRect() is not { } image)
         {
             Cursor = null;
@@ -269,7 +349,9 @@ public sealed class FrameEditor : FrameworkElement
             _selected = frame;
         }
 
-        bool changed = _drag != Drag.Create || _drawing is { Width: >= MinSide, Height: >= MinSide };
+        // A click that moved nothing (selecting a frame) is no change.
+        bool changed = _drag == Drag.Create ? _drawing is { Width: >= MinSide, Height: >= MinSide }
+            : _selected is not null && Moved(_selected.Rect, _dragOriginal);
         _drawing = null;
         _drag = Drag.None;
         InvalidateVisual();
@@ -295,6 +377,17 @@ public sealed class FrameEditor : FrameworkElement
             DeleteSelected();
             e.Handled = true;
         }
+    }
+
+    /// <summary>Another picture (not the same one redrawn): shown whole.</summary>
+    private static void OnSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        FrameEditor editor = (FrameEditor)d;
+        if (e.OldValue is BitmapSource old && e.NewValue is BitmapSource now
+            && old.PixelWidth == now.PixelWidth && old.PixelHeight == now.PixelHeight)
+            return;
+        editor._zoom = 1;
+        editor._pan = default;
     }
 
     private static void OnFramesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -330,8 +423,26 @@ public sealed class FrameEditor : FrameworkElement
             EditedCommand.Execute(null);
     }
 
-    /// <summary>Where the bitmap is drawn: fitted into the control, centered, aspect kept.</summary>
+    /// <summary>Where the bitmap is drawn: fitted (see <see cref="FittedRect"/>), then zoomed and moved.</summary>
     private Rect? ImageRect()
+    {
+        if (FittedRect() is not { } f)
+            return null;
+        if (_zoom <= 1)
+            return f;
+        double w = f.Width * _zoom, h = f.Height * _zoom;
+        return new Rect(f.X + f.Width / 2 - w / 2 + _pan.X, f.Y + f.Height / 2 - h / 2 + _pan.Y, w, h);
+    }
+
+    /// <summary>The zoomed picture is not moved so far that it leaves the space it filled whole.</summary>
+    private void ClampPan(Rect fitted)
+    {
+        double mx = (fitted.Width * _zoom - fitted.Width) / 2, my = (fitted.Height * _zoom - fitted.Height) / 2;
+        _pan = new Vector(Math.Clamp(_pan.X, -mx, mx), Math.Clamp(_pan.Y, -my, my));
+    }
+
+    /// <summary>Where the whole bitmap fits into the control, centered, aspect kept.</summary>
+    private Rect? FittedRect()
     {
         if (Source is not { PixelWidth: > 0, PixelHeight: > 0 } s)
             return null;
@@ -482,6 +593,11 @@ public sealed class FrameEditor : FrameworkElement
         g.Freeze();
         return g;
     }
+
+    /// <summary>The frame changed by more than rounding (a frame dragged back to where it was is no change).</summary>
+    private static bool Moved(RotatedRect a, RotatedRect b) =>
+        Math.Abs(a.Cx - b.Cx) > 1e-6 || Math.Abs(a.Cy - b.Cy) > 1e-6 || Math.Abs(a.Width - b.Width) > 1e-6
+        || Math.Abs(a.Height - b.Height) > 1e-6 || Math.Abs(a.Angle - b.Angle) > 1e-3;
 
     private static Point Mid(Point a, Point b) => new((a.X + b.X) / 2, (a.Y + b.Y) / 2);
 

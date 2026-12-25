@@ -38,7 +38,7 @@ public sealed class AssistException(AssistFailure failure, string message, Excep
 /// <summary>
 /// A connection to one online service that can look at images: the service is found from the key,
 /// the key is checked by listing the models it can use, and the model is chosen from that list.
-/// Requests go one at a time. When a model is busy (common for the newest ones on free tiers) the request
+/// At most two requests go at once (a photo's question and its check). When a model is busy (common for the newest ones on free tiers) the request
 /// goes to the next model of the list, and the busy one is left alone for a while; when all are busy,
 /// it is retried a couple of times.
 /// </summary>
@@ -51,7 +51,7 @@ public sealed class AssistClient : IDisposable
 
     private readonly HttpClient _http;
     private readonly string _key;
-    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+    private readonly SemaphoreSlim _oneAtATime = new(2, 2);
     private readonly IReadOnlyList<string> _models;
     private readonly IReadOnlyList<string> _available;
     private readonly Dictionary<string, DateTime> _busyUntil = [];

@@ -116,10 +116,21 @@ public static class BedLayout
         // Photos join the sheets they lie next to (all of them, which then become one sheet),
         // otherwise stand alone; never two photos together. First a photo takes back the pieces of
         // itself that a white area cut off (a white sky or table running into the white lid).
-        foreach (BedObject found in bed.Objects.Where(o => o.LooksLikePhoto))
+        // A piece goes to the photo it lies closest to: the photos are taken largest first, and a larger
+        // one next to it must not take a strip cut off the edge of a smaller one.
+        List<BedObject> photos = bed.Objects.Where(o => o.LooksLikePhoto).ToList();
+        Dictionary<Cluster, BedObject> owner = [];
+        foreach (Cluster piece in clusters.Where(c => !c.IsPhoto))
+        {
+            BedObject? closest = photos.Where(ph => IsPieceOf(piece, ph, gap)).OrderBy(ph => piece.GapTo(ph)).FirstOrDefault();
+            if (closest is not null)
+                owner[piece] = closest;
+        }
+
+        foreach (BedObject found in photos)
         {
             BedObject photo = found;
-            foreach (Cluster piece in clusters.Where(c => !c.IsPhoto && IsPieceOf(c, photo, gap)).ToList())
+            foreach (Cluster piece in owner.Where(o => ReferenceEquals(o.Value, found)).Select(o => o.Key).ToList())
             {
                 photo = Absorb(photo, piece.Parts);
                 clusters.Remove(piece);

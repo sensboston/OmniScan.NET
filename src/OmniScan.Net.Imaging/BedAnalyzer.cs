@@ -61,18 +61,64 @@ public static class BedAnalyzer
     private const int RingInner = 6;         // px at 75 dpi: skip the dark strip at the glass edge
     private const int RingOuter = 22;
     private const int BorderClear = 12;      // px at 75 dpi (4 mm): the dark strips at the glass edges
+
+    private static bool TouchesClearedBorder(Group g, int w, int h) =>
+        g.X0 <= BorderClear + 1 || g.Y0 <= BorderClear + 1 || g.X1 >= w - BorderClear - 2 || g.Y1 >= h - BorderClear - 2;
+
+    /// <summary>
+    /// The angle of an object cut off by the cleared band along the glass edges: that cut is a straight
+    /// line along the glass, which would square the object's rectangle to the glass. Taken from the longest
+    /// side of its hull that does not lie in the band (degrees, as <see cref="Geometry.MinAreaRect"/> gives them),
+    /// or null when every long side does.
+    /// </summary>
+    private static double? AngleOffBorder(List<(double X, double Y)> hull, int w, int h)
+    {
+        const double band = BorderClear + 2;
+        bool InBand((double X, double Y) p) => p.X <= band || p.Y <= band || p.X >= w - 1 - band || p.Y >= h - 1 - band;
+        double longest = 0;
+        double? angle = null;
+        for (int i = 0; i < hull.Count; i++)
+        {
+            (double X, double Y) p = hull[i], q = hull[(i + 1) % hull.Count];
+            if (InBand(p) && InBand(q))
+                continue;
+            double length = Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y));
+            if (length <= longest)
+                continue;
+            double a = Math.Atan2(q.Y - p.Y, q.X - p.X);
+            while (a <= -Math.PI / 4)
+                a += Math.PI / 2;
+            while (a > Math.PI / 4)
+                a -= Math.PI / 2;
+            longest = length;
+            angle = a * 180 / Math.PI;
+        }
+
+        // A short side tells the angle badly: only a side of a fair length (a fifth of the object) counts.
+        return longest >= 0.2 * Math.Sqrt(Geometry.PolygonArea(hull)) ? angle : null;
+    }
     private const int GroupGap = 15;         // 5 mm
+    private const int CloseSize = 7;         // 2.4 mm
     private const int MinBlobArea = 40;      // px at 75 dpi: smaller is dust
     private const int EdgeLineThickness = 6; // px at 75 dpi (2 mm)
     private const int EdgeLineLength = 40;   // px at 75 dpi (13 mm)
 
-    public static BedAnalysis Analyze(Pix page)
+    public static BedAnalysis Analyze(Pix page) => Analyze(page, GroupGap, CloseSize);
+
+    /// <param name="groupGap">Blobs closer than this (pixels at 75 dpi) are one object.</param>
+    /// <param name="closeSize">Gaps inside a blob this small (pixels at 75 dpi) are closed first.</param>
+    internal static BedAnalysis Analyze(Pix page, int groupGap, int closeSize)
     {
         int dpi = page.XRes > 0 ? page.XRes : 300;
         float k = Math.Min(1f, (float)WorkDpi / dpi);
         Pix small = page.Depth == 1 ? page.ConvertTo8(false) : page;
         if (k < 1f)
             small = small.ScaleAreaMap(k, k);
+        else if (small.Depth >= 8 && small.Colormap is null)
+            // A frame the scanner sent at 75 dpi (a preview) is sampled, not averaged as a scaled-down
+            // scan is: its speckles of dust and grain can join two pictures that lie close. A small median
+            // takes them out, as the averaging does.
+            small = small.MedianFilter(3, 3);
         double toFull = 1.0 / k;
 
         int w = small.Width, h = small.Height;
@@ -98,10 +144,10 @@ public static class BedAnalyzer
         }
 
         ink.SetOrClearBorder(BorderClear, BorderClear, BorderClear, BorderClear, L.PIX_CLR);
-        Pix closed = Pix.CloseBrick(null, ink, 7, 7);
+        Pix closed = Pix.CloseBrick(null, ink, closeSize, closeSize);
         Boxa boxa = closed.ConnComp(out Pixa comps, 8);
 
-        List<Group> groups = GroupBlobs(boxa, comps, w, h);
+        List<Group> groups = GroupBlobs(boxa, comps, w, h, groupGap);
         List<BedObject> objects = [];
         PixelBox? content = null;
         double bedArea = (double)w * h;
@@ -127,6 +173,8 @@ public static class BedAnalyzer
             if (hullArea <= 0)
                 continue;
             RotatedRect rect = Geometry.MinAreaRect(hull);
+            if (TouchesClearedBorder(g, w, h) && AngleOffBorder(hull, w, h) is double angle)
+                rect = Geometry.RectAt(hull, angle);
             PixelBox box = new((int)(g.X0 * toFull), (int)(g.Y0 * toFull), (int)Math.Ceiling(gw * toFull), (int)Math.Ceiling(gh * toFull));
             objects.Add(new BedObject(rect.Scale(toFull), box, Math.Min(1.0, inkCount / hullArea), gw * gh / bedArea));
             content = content is { } c ? c.Union(box) : box;
@@ -227,7 +275,7 @@ public static class BedAnalyzer
     /// of a print lying at an angle reaches far past its corners, and two tilted prints an inch apart
     /// would become one.
     /// </summary>
-    private static List<Group> GroupBlobs(Boxa boxa, Pixa comps, int w, int h)
+    private static List<Group> GroupBlobs(Boxa boxa, Pixa comps, int w, int h, int groupGap)
     {
         // Blobs that count: dust and the shadows of paper or lid edges are dropped first (next to a
         // photo an edge shadow would merge with it and stretch its frame to the edge of the glass).
@@ -286,13 +334,13 @@ public static class BedAnalyzer
                     int n = ny * w + nx;
                     if (label[n] == 0)
                     {
-                        if (d + 1 > GroupGap / 2 + 1)
+                        if (d + 1 > groupGap / 2 + 1)
                             continue;
                         label[n] = label[p];
                         dist[n] = d + 1;
                         queue.Enqueue(n);
                     }
-                    else if (label[n] != label[p] && d + dist[n] + 1 <= GroupGap)
+                    else if (label[n] != label[p] && d + dist[n] + 1 <= groupGap)
                     {
                         parent[Find(label[n])] = Find(label[p]);
                     }

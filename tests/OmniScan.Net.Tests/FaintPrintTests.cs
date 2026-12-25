@@ -121,7 +121,7 @@ public sealed class FaintPrintTests
     }
 
     [Fact]
-    public void PalePrint_GetsAutoLevels_ItsDarkestBecomesBlack()
+    public void PalePrint_Enhanced_ItsDarkestBecomesBlack()
     {
         // A light toner: text at 130 on paper at 244, nothing darker on the sheet.
         Pix pix = Pix.Create(900, 600, 8);
@@ -130,10 +130,54 @@ public sealed class FaintPrintTests
             for (int x = 0; x < pix.Width; x++)
                 pix.SetPixel(x, y, y % 40 < 12 && x > 50 && x < 850 && (x / 9) % 3 != 0 ? 130u : 244u);
 
-        Pix white = PageTools.WhitenPaper(pix);
+        Pix white = PageTools.Enhance(PageTools.WhitenPaper(pix));
         white.GetPixel(100, 5, out uint text);
         white.GetPixel(100, 30, out uint paper);
         Assert.True(text < 40, $"text {text}");
         Assert.True(paper > 245, $"paper {paper}");
+    }
+
+    [Fact]
+    public void Enhance_StretchesAllChannelsTogether_SoABlueStampStaysBlue()
+    {
+        // Washed-out color: paper at 230, a blue mark at (150, 170, 210), dark text at 90.
+        Pix pix = Pix.Create(400, 300, 32);
+        for (int y = 0; y < pix.Height; y++)
+            for (int x = 0; x < pix.Width; x++)
+                pix.SetRGBPixel(x, y, 230, 230, 230);
+        for (int y = 50; y < 150; y++)
+            for (int x = 50; x < 150; x++)
+                pix.SetRGBPixel(x, y, 150, 170, 210);
+        for (int y = 200; y < 210; y++)
+            for (int x = 50; x < 350; x++)
+                pix.SetRGBPixel(x, y, 90, 90, 90);
+
+        Pix done = PageTools.Enhance(pix);
+        done.GetRGBPixel(100, 100, out int r, out int g, out int b);
+        done.GetRGBPixel(10, 10, out int pr, out _, out _);
+        done.GetRGBPixel(100, 205, out int tr, out _, out _);
+        Assert.True(r < g && g < b && b - r > 60, $"stamp {r},{g},{b}");   // still blue, more so
+        Assert.True(pr > 250, $"paper {pr}");
+        Assert.True(tr < 10, $"text {tr}");
+    }
+
+    [Fact]
+    public void ABlueStamp_OnWhitePaper_IsNotDarkened_AsFaintPrint()
+    {
+        // White paper at 250 with a light blue stamp of thin dots (as faint as faint print, but blue).
+        Pix pix = Pix.Create(600, 400, 32);
+        pix.SetResolution(Dpi, Dpi);
+        for (int y = 0; y < pix.Height; y++)
+            for (int x = 0; x < pix.Width; x++)
+                pix.SetRGBPixel(x, y, 250, 250, 250);
+        for (int y = 100; y < 300; y += 6)
+            for (int x = 100; x < 500; x += 6)
+                for (int dy = 0; dy < 3; dy++)
+                    for (int dx = 0; dx < 3; dx++)
+                        pix.SetRGBPixel(x + dx, y + dy, 150, 190, 245);
+
+        Pix white = PageTools.WhitenPaper(pix);
+        white.GetRGBPixel(299, 197, out int r, out int g, out int b);   // inside a dot
+        Assert.True(b - r > 60 && b > 180, $"stamp {r},{g},{b}");
     }
 }

@@ -25,7 +25,13 @@ public sealed record PhotoReport(int? Rotation, string? Description);
 public static class PhotoAssist
 {
     /// <summary>Longest side of each image sent, pixels: enough to see the scene, cheap to send.</summary>
-    public const int ImageSide = 384;
+    public const int ImageSide = 512;
+
+    /// <summary>
+    /// JPEG quality of the turned copies: 512 pixels is one tile of the services' image pricing, as 384
+    /// is, so the copies are larger (small signs readable) for the same cost, and squeezed a little more.
+    /// </summary>
+    private const int CopyQuality = 70;
 
     private static readonly int[] Turns = [0, 90, 180, 270];
 
@@ -50,20 +56,29 @@ public static class PhotoAssist
         Pix small = Shrink(photo, imageSide);
         string prompt = Prompt(orient, describe, LanguageName(languageCode));
         List<byte[]> images = orient ? Copies(small, Turns) : [Jpeg(small)];
+        // The check of a turn (the copies in another order) is asked at the same time, not after the
+        // first answer: a turn then takes the time of one question, not of two in a row.
+        Task<string?>? check = orient
+            ? client.AskAsync(Prompt(orient: true, describe: false, "English"), Copies(small, ConfirmTurns), 400, cancellationToken)
+            : null;
         string? answer = await client.AskAsync(prompt, images, LookTokens, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(answer))   // a model that spent the answer thinking: once more
             answer = await client.AskAsync(prompt, images, LookTokensAgain, cancellationToken).ConfigureAwait(false);
         PhotoReport report = Parse(answer, orient, describe, Turns);
         if (report.Rotation is not (int turn and not 0))
+        {
+            // Not needed: let it finish on its own, its failure seen (not thrown on the finalizer thread).
+            _ = check?.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
             return report;
+        }
 
-        string? again = await client.AskAsync(Prompt(orient: true, describe: false, "English"), Copies(small, ConfirmTurns),
-            400, cancellationToken).ConfigureAwait(false);
+        string? again = await check!.ConfigureAwait(false);
         int? confirmed = Parse(again, orient: true, describe: false, ConfirmTurns).Rotation;
         return confirmed == turn ? report : report with { Rotation = null };
     }
 
-    private static List<byte[]> Copies(Pix small, int[] turns) => turns.Select(t => Jpeg(FrameCodec.Rotate(small, t))).ToList();
+    private static List<byte[]> Copies(Pix small, int[] turns) =>
+        turns.Select(t => FrameCodec.Encode(FrameCodec.Rotate(small, t), OutputFormat.Jpeg, CopyQuality)).ToList();
 
     internal static string Prompt(bool orient, bool describe, string language)
     {
@@ -74,6 +89,7 @@ public static class PhotoAssist
             rules += "The 4 images are the same scanned photo turned 4 different ways (numbered 1 to 4 in the order given). " +
                      "Decide which one is upright, the way the photographer held the camera. " +
                      "First look for any text: signs, labels, screens, a single word, even part of a word or a few letters cut off at the edge. " +
+                     "Look closely at small details; a small word or sign anywhere in the picture matters more than the overall look. " +
                      "Text is the strongest clue: " +
                      "in the upright copy it reads normally, left to right, not sideways or upside down. " +
                      "Without text, use people and buildings standing, sky and ceilings on top, the floor and ground below. " +

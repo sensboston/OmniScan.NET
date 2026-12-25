@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Documents;
 using OmniScan.Net.Core;
 
 namespace OmniScan.Net.App;
@@ -22,6 +23,8 @@ public sealed class SettingsModel
         Language = settings.Language ?? "";
         ServerEnabled = settings.ServerEnabled;
         CheckUpdates = settings.CheckUpdates;
+        ScanKey = Shortcuts.Parse(settings.ScanKey) is not null ? settings.ScanKey : Shortcuts.None;
+        PreviewKey = Shortcuts.Parse(settings.PreviewKey) is not null ? settings.PreviewKey : Shortcuts.None;
         DetectReceipts = settings.DetectReceipts;
         AutoContinueSeconds = settings.AutoContinueSeconds;
         Theme = settings.Theme;
@@ -74,6 +77,13 @@ public sealed class SettingsModel
 
     public bool CheckUpdates { get; set; }
 
+    public string ScanKey { get; set; } = "Enter";
+
+    public string PreviewKey { get; set; } = "F3";
+
+    public IReadOnlyList<Option<string>> KeyChoices { get; } =
+        Shortcuts.Choices.Select(k => new Option<string>(k, Shortcuts.Label(k))).ToList();
+
     public bool DetectReceipts { get; set; }
 
     /// <summary>There is a scanner here to share (or sharing is on and may be turned off).</summary>
@@ -123,6 +133,9 @@ public sealed class SettingsModel
         settings.Language = language;
         settings.ServerEnabled = ServerEnabled;
         settings.CheckUpdates = CheckUpdates;
+        settings.ScanKey = ScanKey;
+        // One key, one action: the same key chosen for both scans.
+        settings.PreviewKey = PreviewKey == ScanKey ? Shortcuts.None : PreviewKey;
         settings.DetectReceipts = DetectReceipts;
         settings.AutoContinueSeconds = AutoContinueSeconds;
         settings.Theme = Theme;
@@ -150,6 +163,7 @@ public partial class SettingsWindow : Window
         _model = model;
         DataContext = model;
         InitializeComponent();
+        MarkSelectedTab();
         // A PasswordBox does not bind: the key goes in here and comes out in OnKeyChanged.
         KeyBox.Password = model.Assist.Key;
         Loaded += (_, _) =>
@@ -187,6 +201,36 @@ public partial class SettingsWindow : Window
         KeyBox.Clear();
         KeyBox.Focus();
     }
+
+    /// <summary>
+    /// The selected tab's header on the accent color (the theme's own tabs tell it only by a thin line):
+    /// each header text is put in a rounded box filled while its tab is selected, the theme's look kept.
+    /// </summary>
+    private void MarkSelectedTab()
+    {
+        System.Windows.Data.Binding selected = new(nameof(System.Windows.Controls.TabItem.IsSelected))
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor,
+                typeof(System.Windows.Controls.TabItem), 1),
+        };
+        Style box = new(typeof(System.Windows.Controls.Border));
+        box.Setters.Add(new Setter(System.Windows.Controls.Border.PaddingProperty, new Thickness(10, 3, 10, 3)));
+        box.Setters.Add(new Setter(System.Windows.Controls.Border.CornerRadiusProperty, new CornerRadius(4)));
+        DataTrigger on = new() { Binding = selected, Value = true };
+        // The classic theme (before Windows 10) has no accent brushes: the system selection colors there.
+        bool fluent = TryFindResource("AccentFillColorDefaultBrush") is not null;
+        on.Setters.Add(new Setter(System.Windows.Controls.Border.BackgroundProperty,
+            new DynamicResourceExtension(fluent ? "AccentFillColorDefaultBrush" : SystemColors.HighlightBrushKey)));
+        on.Setters.Add(new Setter(TextElement.ForegroundProperty,
+            new DynamicResourceExtension(fluent ? "TextOnAccentFillColorPrimaryBrush" : SystemColors.HighlightTextBrushKey)));
+        box.Triggers.Add(on);
+        foreach (object item in Tabs.Items)
+        {
+            if (item is System.Windows.Controls.TabItem { Header: string text } tab)
+                tab.Header = new System.Windows.Controls.Border { Style = box, Child = new System.Windows.Controls.TextBlock { Text = text } };
+        }
+    }
+
 
     private void OnKeyChanged(object sender, RoutedEventArgs e) => _model.Assist.Key = KeyBox.Password;
 

@@ -26,7 +26,7 @@ public sealed class PdfPage
     public byte[] ThumbnailBmp { get; }
     internal double[] Signature { get; }
 
-    /// <summary>The page as scanned, while <see cref="Png"/> has the paper made white; null otherwise.</summary>
+    /// <summary>The page as scanned, while <see cref="Png"/> has its paper made white or is enhanced; null otherwise.</summary>
     internal byte[]? PlainPng { get; init; }
 
     /// <summary>Where faint print was made dark when the paper was made white; null when there was none worth it.</summary>
@@ -36,7 +36,13 @@ public sealed class PdfPage
     public bool HasFaintPrint => Faint is not null;
 
     /// <summary>The paper of this page is made white (it can be undone: the page as scanned is kept).</summary>
-    public bool IsWhitePaper => PlainPng is not null;
+    public bool IsWhitePaper { get; init; }
+
+    /// <summary>The page is enhanced (auto contrast; it can be undone too).</summary>
+    public bool IsEnhanced { get; init; }
+
+    /// <summary>The color of the paper, found on the bed before it was straightened; null when none was.</summary>
+    internal PaperTone? Paper { get; init; }
 }
 
 /// <summary>What came off the glass for a PDF page.</summary>
@@ -61,7 +67,7 @@ public static class PdfPages
     public const double SameSheetCorrelation = 0.97;
 
     /// <summary>Width of the band along the edges of the glass that is painted white (its dark strips), inches.</summary>
-    private const double EdgeBand = 0.08;
+    private const double EdgeBand = 0.15;
 
     private const int SignatureWidth = 48;
     private const int SignatureHeight = 64;
@@ -71,13 +77,16 @@ public static class PdfPages
     /// straightened and turned upright by its text if enabled. Never cropped, so all pages have the bed's size.
     /// </summary>
     public static (PdfPage? Page, PageCheck Check) Make(ScannedFrame frame, int rotation, bool deskew, bool autoOrient,
-        PdfPage? previous, bool allowBlank = false, bool whitePaper = false)
+        PdfPage? previous, bool allowBlank = false, bool whitePaper = false, bool enhance = false)
     {
         Pix page = ScanSaver.Prepare(frame, rotation);
         if (!allowBlank && BedAnalyzer.Analyze(page).Objects.Count == 0)
             return (null, PageCheck.Empty);
 
         page = PageTools.WhitenBorder(page, EdgeBand);
+        // The paper's color is found before straightening: turned, what is left of the shadow along the
+        // glass edge lies across the page and would join the sheet as one object with the white lid.
+        PaperTone? paper = PageTools.BedPaperTone(page);
         PipelineResult result = ScanPipeline.Cut(page, [], new PipelineOptions(false, false, deskew, autoOrient));
         Pix done = result.Images[0];
 
@@ -86,36 +95,46 @@ public static class PdfPages
             return (null, PageCheck.Unchanged);
 
         int dpi = done.XRes > 0 ? done.XRes : frame.Dpi;
-        return (Create(done, dpi, signature, whitePaper), PageCheck.Page);
+        return (Create(done, dpi, signature, whitePaper, enhance, paper), PageCheck.Page);
     }
 
     /// <summary>Share of a page darkened as faint print from which the page counts as one with faint print.</summary>
     private const double FaintPage = 0.002;
 
-    /// <summary>A page from the image as scanned (and straightened), with its paper made white if asked.</summary>
-    private static PdfPage Create(Pix plain, int dpi, double[] signature, bool whitePaper)
+    /// <summary>A page from the image as scanned (and straightened), with its paper made white and enhanced if asked.</summary>
+    private static PdfPage Create(Pix plain, int dpi, double[] signature, bool whitePaper, bool enhance, PaperTone? paper)
     {
         byte[] plainPng = Pix.WriteMemPng(plain, 0);
-        if (!whitePaper)
-            return new PdfPage(plainPng, dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), signature);
-        Pix white = PageTools.WhitenBedPaper(plain, out FaintArea? faint);
-        return new PdfPage(Pix.WriteMemPng(white, 0), dpi, FrameCodec.PreviewBmp(white, ThumbnailSide), signature)
+        if (!whitePaper && !enhance)
+            return new PdfPage(plainPng, dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), signature) { Paper = paper };
+        FaintArea? faint = null;
+        Pix done = whitePaper ? PageTools.WhitenBedPaper(plain, out faint, paper) : plain;
+        if (enhance)
+            done = PageTools.Enhance(done);
+        return new PdfPage(Pix.WriteMemPng(done, 0), dpi, FrameCodec.PreviewBmp(done, ThumbnailSide), signature)
         {
             PlainPng = plainPng,
             Faint = faint is { Share: >= FaintPage } ? faint : null,
+            IsWhitePaper = whitePaper,
+            IsEnhanced = enhance,
+            Paper = paper,
         };
     }
 
-    /// <summary>The page with its paper made white, or back as scanned (the same page when it is so already).</summary>
-    public static PdfPage WithWhitePaper(PdfPage page, bool whitePaper)
+    /// <summary>The page with its paper made white or not, enhanced or not (the same page when it is so already).</summary>
+    public static PdfPage With(PdfPage page, bool whitePaper, bool enhance)
     {
-        if (page.IsWhitePaper == whitePaper)
+        if (page.IsWhitePaper == whitePaper && page.IsEnhanced == enhance)
             return page;
-        if (whitePaper)
-            return Create(Decode(page), page.Dpi, page.Signature, true);
-        Pix plain = Pix.ReadMemPng(page.PlainPng!);
-        return new PdfPage(page.PlainPng!, page.Dpi, FrameCodec.PreviewBmp(plain, ThumbnailSide), page.Signature);
+        if (page.PlainPng is not { } plainPng)
+            return Create(Decode(page), page.Dpi, page.Signature, whitePaper, enhance, page.Paper);
+        if (!whitePaper && !enhance)
+            return new PdfPage(plainPng, page.Dpi, FrameCodec.PreviewBmp(Pix.ReadMemPng(plainPng), ThumbnailSide), page.Signature) { Paper = page.Paper };
+        return Create(Pix.ReadMemPng(plainPng), page.Dpi, page.Signature, whitePaper, enhance, page.Paper);
     }
+
+    /// <summary>The page with its paper made white, or back as scanned (the same page when it is so already).</summary>
+    public static PdfPage WithWhitePaper(PdfPage page, bool whitePaper) => With(page, whitePaper, page.IsEnhanced);
 
     /// <summary>A page made from an image as it is (a page redrawn by the online service, the scan kept as it was).</summary>
     public static PdfPage FromImage(Pix image, int dpi) =>
@@ -134,6 +153,9 @@ public static class PdfPages
         {
             PlainPng = plain,
             Faint = page.Faint?.Rotate(turn),
+            IsWhitePaper = page.IsWhitePaper,
+            IsEnhanced = page.IsEnhanced,
+            Paper = page.Paper,
         };
     }
 

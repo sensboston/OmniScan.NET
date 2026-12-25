@@ -24,5 +24,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" publish/OmniScan.exe publish/OmniScan-lite.exe \
+          # A tag whose message says "pre-release" makes a pre-release: not "latest", so no update offers it.
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object | select(.type == "tag") | .sha')
+          pre=""
+          if [ -n "$sha" ] && gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .message | grep -qi 'pre-release'; then
+            pre="--prerelease"
+          fi
+          gh release create "$GITHUB_REF_NAME" publish/OmniScan.exe publish/OmniScan-lite.exe $pre \
             --title "OmniScan ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md

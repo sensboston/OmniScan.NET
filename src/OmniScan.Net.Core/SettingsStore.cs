@@ -87,6 +87,7 @@ public sealed class SettingsStore
         Key(b, "CropMargins", s.AutoCrop);
         Key(b, "Straighten", s.Deskew);
         Key(b, "RemovePaperColor", s.WhitePaper);
+        Key(b, "Enhance", s.Enhance);
         Key(b, "DetectReceipts", s.DetectReceipts);
         Section(b, "Pdf");
         Key(b, "AutoContinueSeconds", s.AutoContinueSeconds);
@@ -95,6 +96,8 @@ public sealed class SettingsStore
         Key(b, "Theme", s.Theme.ToString());
         Key(b, "ShareScanners", s.ServerEnabled);
         Key(b, "CheckUpdates", s.CheckUpdates);
+        Key(b, "ScanKey", s.ScanKey);
+        Key(b, "PreviewKey", s.PreviewKey);
         Key(b, "UpdateChecked", s.UpdateChecked is { } checkedAt ? Updates.FormatTime(checkedAt) : "");
         Key(b, "SkipVersion", s.SkipVersion ?? "");
         // Only once counted (the Store version): other copies keep these keys out of the file.
@@ -203,12 +206,15 @@ public sealed class SettingsStore
                 case ("processing", "cropmargins"): s.AutoCrop = Bool(value, s.AutoCrop); break;
                 case ("processing", "straighten"): s.Deskew = Bool(value, s.Deskew); break;
                 case ("processing", "removepapercolor"): s.WhitePaper = Bool(value, s.WhitePaper); break;
+                case ("processing", "enhance"): s.Enhance = Bool(value, s.Enhance); break;
                 case ("processing", "detectreceipts"): s.DetectReceipts = Bool(value, s.DetectReceipts); break;
                 case ("pdf", "autocontinueseconds"): s.AutoContinueSeconds = Int(value, s.AutoContinueSeconds); break;
                 case ("app", "language"): s.Language = value.Length == 0 ? null : value; break;
                 case ("app", "theme"): s.Theme = Enum<UiTheme>(value, s.Theme); break;
                 case ("app", "sharescanners"): s.ServerEnabled = Bool(value, s.ServerEnabled); break;
                 case ("app", "checkupdates"): s.CheckUpdates = Bool(value, s.CheckUpdates); break;
+                case ("app", "scankey"): s.ScanKey = value.Length > 0 ? value : s.ScanKey; break;
+                case ("app", "previewkey"): s.PreviewKey = value.Length > 0 ? value : s.PreviewKey; break;
                 case ("app", "updatechecked"): s.UpdateChecked = Updates.ParseTime(value); break;
                 case ("app", "skipversion"): s.SkipVersion = value.Length == 0 ? null : value; break;
                 case ("app", "savedruns"): s.SavedRuns = Int(value, 0); break;

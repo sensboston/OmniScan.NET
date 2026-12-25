@@ -14,6 +14,7 @@ using System.Windows.Threading;
 using OmniScan.Net.Assist;
 using OmniScan.Net.Core;
 using OmniScan.Net.Imaging;
+using OmniScan.Net.Ocr;
 using OmniScan.Net.Remote;
 
 namespace OmniScan.Net.App;
@@ -93,6 +94,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _store = store;
         _settings = settings;
+        // The letter-shape guess of which way up a page is checked by reading it (see FindTextRotation).
+        PageTools.ReadingSays = (page, turn) => PageReader.ReadsBetterTurnedAsync(page, turn, TextLanguage).GetAwaiter().GetResult();
+        PageTools.ReadTurn = page => NotLatin(TextLanguage) && PageReader.IsAvailable
+            ? PageReader.ReadUprightAsync(page, TextLanguage).GetAwaiter().GetResult().Turn
+            : null;
         _imageFormat = settings.Format == OutputFormat.Pdf ? OutputFormat.Jpeg : settings.Format;
         AllSources = SourceOptions();
         AllColorModes = ColorModeOptions();
@@ -247,9 +253,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     /// <summary>The settings dialog changed something the window shows or uses.</summary>
+    /// <summary>The key that scans, null for none (see <see cref="Shortcuts"/>).</summary>
+    public System.Windows.Input.Key? ScanKey => Shortcuts.Parse(_settings.ScanKey);
+
+    /// <summary>The key that makes a preview, null for none.</summary>
+    public System.Windows.Input.Key? PreviewKey => Shortcuts.Parse(_settings.PreviewKey);
+
+    public string? ScanShortcut => ScanKey is { } k ? string.Format(Strings.ShortcutFormat, k) : null;
+
+    public string? PreviewShortcut => PreviewKey is { } k ? string.Format(Strings.ShortcutFormat, k) : null;
+
     public void SettingsApplied()
     {
         OnPropertyChanged(nameof(Rotation));
+        OnPropertyChanged(nameof(ScanShortcut));
+        OnPropertyChanged(nameof(PreviewShortcut));
         _ = RedrawPreviewAsync();
     }
 
@@ -277,12 +295,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
         set
         {
             if (SetSetting(_settings.ColorMode, value, v => _settings.ColorMode = v))
+            {
                 OnPropertyChanged(nameof(CanWhitePaper));
+                OnPropertyChanged(nameof(CanEnhance));
+                _ = RedrawPreviewAsync();   // a color preview is shown in gray or black and white at once
+            }
         }
     }
 
     /// <summary>Black &amp; white has no paper color to remove.</summary>
     public bool CanWhitePaper => ColorMode != ColorMode.BlackWhite;
+
+    /// <summary>Black &amp; white has no levels to stretch.</summary>
+    public bool CanEnhance => ColorMode != ColorMode.BlackWhite;
 
     public OutputFormat Format
     {
@@ -442,10 +467,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         BeginBusy(Strings.ProcessingBusy);
         try
         {
-            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper;
+            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
             (PdfPage page, BitmapSource thumb, BitmapSource full) = await Task.Run(() =>
             {
-                PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white).Page!;
+                PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white, enhance: enhance).Page!;
                 return (p, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)));
             });
 
@@ -483,15 +508,38 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// </summary>
     private async Task AcceptStickersHintAsync()
     {
-        ScannedFrame? frame = _hintFrame;
-        int rotation = _hintRotation;
-        string[] saved = Results.Select(r => r.Path).ToArray();
+        bool saved = _hintFrame is not null;
         HideDocumentHint();
         Format = OutputFormat.Png;
-        Stickers = true;   // redraws the preview with the outlines
-        if (frame is null)
-            return;
+        if (!Stickers)
+            Stickers = true;   // redraws the preview with the outlines, or redoes the saved scan
+        else if (saved)
+            await RedoLastScanAsync();
+    }
 
+    /// <summary>
+    /// "Stickers" switched after a scan was saved as pictures: those files are made again from the same
+    /// scan, cut along the outlines or not (the switch is mostly used after looking at the result).
+    /// </summary>
+    private async Task RedoLastScanAsync()
+    {
+        if (IsBusy || !IsPng || _lastScan is not { } last || Results.Count == 0)
+            return;
+        await RedoSavedAsync(last.Frame, last.Options with
+        {
+            Date = DateTime.Now,
+            Format = Format,
+            Processing = EffectiveProcessing(),
+            Frames = null,
+            GuessContent = false,
+            GuessStickers = false,
+        });
+    }
+
+    /// <summary>The files of the last scan are removed and the scan is saved again with <paramref name="options"/>.</summary>
+    private async Task RedoSavedAsync(ScannedFrame frame, SaveOptions options)
+    {
+        string[] saved = Results.Select(r => r.Path).ToArray();
         BeginBusy(Strings.ProcessingBusy);
         try
         {
@@ -504,7 +552,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (saved.Contains(_lastSavedFile))
                 _lastSavedFile = null;
             ClearResults();
-            SaveOptions options = new(RootFolder, DateTime.Now, Format, _settings.JpegQuality, rotation, EffectiveProcessing());
             await SaveScanAsync(frame, options);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -718,7 +765,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (!SetSetting(_settings.WhitePaper, value, v => _settings.WhitePaper = v))
                 return;
             _ = RedrawPreviewAsync();
-            _ = ApplyWhitePaperAsync(value);
+            _ = ApplyProcessingAsync();
+        }
+    }
+
+    /// <summary>Auto contrast on everything saved, kept between runs; applied right away like Remove paper color.</summary>
+    public bool Enhance
+    {
+        get => _settings.Enhance;
+        set
+        {
+            if (!SetSetting(_settings.Enhance, value, v => _settings.Enhance = v))
+                return;
+            _ = RedrawPreviewAsync();
+            _ = ApplyProcessingAsync();
         }
     }
 
@@ -726,16 +786,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private (ScannedFrame Frame, SaveOptions Options)? _lastScan;
 
     /// <summary>
-    /// "Remove paper color" works on what is on screen right away: the PDF pages scanned so far, or the
-    /// files of the last scan (made again from that scan, without scanning again).
+    /// "Remove paper color" and "Enhance" work on what is on screen right away: the PDF pages scanned so
+    /// far, or the files of the last scan (made again from that scan, without scanning again).
     /// </summary>
-    private async Task ApplyWhitePaperAsync(bool whitePaper)
+    private async Task ApplyProcessingAsync()
     {
-        if (IsBusy)
+        // A preview on screen is what the switch is about (it is redrawn); the file saved before stays.
+        if (IsBusy || _previewFrame is not null)
             return;
+        bool whitePaper = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
         if (Session.HasPages)
         {
-            await Session.SetWhitePaperAsync(whitePaper);
+            await Session.SetProcessingAsync(whitePaper, enhance);
             return;
         }
 
@@ -743,45 +805,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
         // often switched only after looking at the result).
         if (_lastPdf is { } pdf && _lastSavedFile == pdf.Path && File.Exists(pdf.Path))
         {
-            await RedoLastPdfAsync(pdf.Path, pdf.Pages, pdf.Started, whitePaper);
+            await RedoLastPdfAsync(pdf.Path, pdf.Pages, pdf.Started, whitePaper, enhance);
             return;
         }
 
         if (_lastScan is not { } last || Results.Count == 0)
             return;
-        string[] saved = Results.Select(r => r.Path).ToArray();
-        BeginBusy(Strings.ProcessingBusy);
-        try
+        await RedoSavedAsync(last.Frame, last.Options with
         {
-            foreach (string path in saved)
-            {
-                File.Delete(path);
-                Descriptions.Set(path, null);
-            }
-
-            if (saved.Contains(_lastSavedFile))
-                _lastSavedFile = null;
-            ClearResults();
-            SaveOptions options = last.Options with
-            {
-                Date = DateTime.Now,
-                Processing = last.Options.Processing with { WhitePaper = whitePaper },
-                GuessContent = false,
-                GuessStickers = false,
-            };
-            await SaveScanAsync(last.Frame, options);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Status = Strings.SaveFailed + " " + e.Message;
-        }
-        finally
-        {
-            EndBusy();
-        }
+            Date = DateTime.Now,
+            Processing = last.Options.Processing with { WhitePaper = whitePaper, Enhance = enhance },
+            GuessContent = false,
+            GuessStickers = false,
+        });
     }
 
-    private async Task RedoLastPdfAsync(string path, PdfPage[] pages, DateTime started, bool whitePaper)
+    private async Task RedoLastPdfAsync(string path, PdfPage[] pages, DateTime started, bool whitePaper, bool enhance)
     {
         BeginBusy(Strings.ProcessingBusy);
         try
@@ -794,7 +833,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             PdfPage[] source = restored ? _restoredPdf!.Value.Ours : pages;
             (PdfPage[] redone, BitmapSource view) = await Task.Run(() =>
             {
-                PdfPage[] p = source.Select(page => PdfPages.WithWhitePaper(page, whitePaper)).ToArray();
+                PdfPage[] p = source.Select(page => PdfPages.With(page, whitePaper, enhance)).ToArray();
                 if (restored)
                     _restoredPdf = _restoredPdf!.Value with { Ours = p.Select((page, i) => whitePaper ? page : source[i]).ToArray() };
                 if (restored && whitePaper && _useRestored)
@@ -832,8 +871,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         get => _stickers;
         set
         {
-            if (Set(ref _stickers, value))
+            if (!Set(ref _stickers, value))
+                return;
+            if (_previewFrame is not null)
                 _ = RedrawPreviewAsync();
+            else
+                _ = RedoLastScanAsync();
         }
     }
 
@@ -1004,13 +1047,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _settings.JpegQuality, Rotation, processing, frames, GuessContent: WantContentGuess, GuessStickers: WantStickersGuess);
 
         BeginBusy(preview ? Strings.Previewing : Strings.Scanning);
+        CancellationToken cancel = BeginCancellable();
         try
         {
             ScannedFrame frame;
             BeginScanHere(device);
             try
             {
-                frame = await BackendOf(device).ScanAsync(device.Id, request);
+                frame = await BackendOf(device).ScanAsync(device.Id, request, cancel).WaitAsync(cancel);
             }
             finally
             {
@@ -1018,6 +1062,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
 
             BeginBusy(Strings.ProcessingBusy);
+            KeepFrame(frame, preview);
 
             // A frame from another computer comes with the rotation configured there for its scanner.
             if (frame.DeviceRotation is int remoteRotation)
@@ -1029,9 +1074,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
                 // Kept, so that changing a processing option redraws the preview without scanning again.
                 _previewFrame = frame;
+                ForgetRestored();   // the badge belonged to the PDF saved before
                 _previewRotation = options.Rotation;
                 ClearResults();
-                await ShowPreviewAsync(frame, options.Rotation, options.Processing, ++_previewVersion);
+                await ShowPreviewAsync(frame, options.Rotation, options.Processing, ++_previewVersion, cancel: cancel);
                 Status = Strings.PreviewReady;
             }
             else
@@ -1040,8 +1086,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 _framesEdited = false;
                 PreviewFrames.Clear();
                 OnPropertyChanged(nameof(CanEditFrames));
-                await SaveScanAsync(frame, options);
+                ForgetRestored();   // the badge belonged to the PDF saved before
+                await SaveScanAsync(frame, options, cancel);
             }
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            Status = Strings.Cancelled;
         }
         catch (ScannerException e)
         {
@@ -1060,9 +1111,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     /// <summary>Saves a scan as files and shows them; offers PDF or stickers when the content suggests it.</summary>
-    private async Task SaveScanAsync(ScannedFrame frame, SaveOptions options)
+    /// <param name="cancel">Esc: nothing is saved (files written meanwhile are removed when the work is done).</param>
+    private async Task SaveScanAsync(ScannedFrame frame, SaveOptions options, CancellationToken cancel = default)
     {
-        SaveResult result = await Task.Run(() => ScanSaver.Save(frame, options));
+        Task<SaveResult> saving = Task.Run(() => ScanSaver.Save(frame, options));
+        SaveResult result;
+        try
+        {
+            result = await saving.WaitAsync(cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            _ = saving.ContinueWith(t =>
+            {
+                foreach (string path in t.Result.Files)
+                    File.Delete(path);
+            }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+            throw;
+        }
+
         _lastScan = result.Files.Count > 0 ? (frame, options) : null;
         PreviewImage = await Task.Run(() => LoadBitmap(result.PreviewBmp));
         if (result.Files.Count == 0)
@@ -1091,9 +1158,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     /// <summary>The processing switches as they apply to the chosen format: a PDF is never split or cropped.</summary>
     private PipelineOptions EffectiveProcessing() =>
-        IsPdf ? new PipelineOptions(false, false, Deskew, Deskew, WhitePaper: WhitePaper && CanWhitePaper)
+        IsPdf ? new PipelineOptions(false, false, Deskew, Deskew, WhitePaper: WhitePaper && CanWhitePaper, Enhance: Enhance && CanEnhance)
         : new PipelineOptions(AutoCrop, SplitPhotos, Deskew, Deskew, Stickers: Stickers && IsPng, WhitePaper: WhitePaper && CanWhitePaper,
-            Receipts: _settings.DetectReceipts);
+            Receipts: _settings.DetectReceipts, Enhance: Enhance && CanEnhance);
 
     /// <summary>
     /// Scans one PDF page (or the replacement of a page). An automatic scan that finds the same sheet as
@@ -1103,6 +1170,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         Session.HideCard();
         BeginBusy(Strings.Scanning);
+        CancellationToken cancel = BeginCancellable();
         Session.IsBusy = true;
         try
         {
@@ -1110,7 +1178,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             BeginScanHere(device);
             try
             {
-                frame = await BackendOf(device).ScanAsync(device.Id, new ScanRequest(Dpi, ColorMode, Source));
+                frame = await BackendOf(device).ScanAsync(device.Id, new ScanRequest(Dpi, ColorMode, Source), cancel).WaitAsync(cancel);
             }
             finally
             {
@@ -1120,15 +1188,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
             BeginBusy(Strings.ProcessingBusy);
             int rotation = frame.DeviceRotation ?? Rotation;
             PdfPage? previous = automatic && !Session.HasReplaceTarget ? Session.LastPage : null;
-            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, guessPhotos = WantPhotosGuess;
+            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance, guessPhotos = WantPhotosGuess;
             (PdfPage? page, PageCheck check, BitmapSource? thumb, BitmapSource? full, bool photos) = await Task.Run(() =>
             {
-                (PdfPage? p, PageCheck c) = PdfPages.Make(frame, rotation, deskew, orient, previous, whitePaper: white);
+                (PdfPage? p, PageCheck c) = PdfPages.Make(frame, rotation, deskew, orient, previous, whitePaper: white, enhance: enhance);
                 return p is null
                     ? (p, c, (BitmapSource?)null, (BitmapSource?)null, false)
                     : (p, c, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)),
                         guessPhotos && ScanSaver.LooksLikePhotos(frame, rotation));
-            });
+            }).WaitAsync(cancel);
 
             _previewFrame = null;
             PreviewFrames.Clear();
@@ -1159,6 +1227,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 ShowPhotosHint(frame, rotation, thumb);   // its page card (and countdown) waits for the answer
             else if (!replaced)
                 Session.ShowPageCard(number, thumb!, _settings.AutoContinueSeconds);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            // The pages scanned so far stay; the next one is scanned when asked.
+            Status = Session.HasPages ? Strings.Cancelled + " " + Session.Summary : Strings.Cancelled;
         }
         catch (ScannerException e)
         {
@@ -1253,10 +1326,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (options is null)
             {
-                bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper;
+                bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
                 (PdfPage page, BitmapSource thumb, BitmapSource full) = await Task.Run(() =>
                 {
-                    PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white).Page!;
+                    PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white, enhance: enhance).Page!;
                     return (p, LoadBitmap(p.ThumbnailBmp), LoadBitmap(PdfPages.PreviewBmp(p)));
                 });
                 Session.Put(page, thumb);
@@ -1311,18 +1384,24 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (_previewFrame is not { } frame || IsBusy)
             return;
-        await ShowPreviewAsync(frame, _previewRotation, EffectiveProcessing(), ++_previewVersion);
+        // The frames on screen were planned for the old options: a scan before the new ones are shown
+        // plans its own, it does not cut along these.
+        _framesEdited = false;
+        await ShowPreviewAsync(frame, _previewRotation, EffectiveProcessing(), ++_previewVersion, ColorMode);
     }
 
     /// <summary>Shows the bed and the planned frames; a newer request wins over an older one.</summary>
-    private async Task ShowPreviewAsync(ScannedFrame frame, int rotation, PipelineOptions processing, int version)
+    /// <param name="mode">The color mode to show the frame in (see <see cref="FrameCodec.AsMode"/>); null: as it came.</param>
+    private async Task ShowPreviewAsync(ScannedFrame frame, int rotation, PipelineOptions processing, int version, ColorMode? mode = null,
+        CancellationToken cancel = default)
     {
         bool guess = WantContentGuess, guessStickers = WantStickersGuess, guessPhotos = WantPhotosGuess;
         (BitmapSource image, PreviewResult result, bool photos) = await Task.Run(() =>
         {
-            PreviewResult r = ScanSaver.Preview(frame, rotation, processing, guess, guessStickers);
-            return (LoadBitmap(r.PageBmp), r, guessPhotos && ScanSaver.LooksLikePhotos(frame, rotation));
-        });
+            ScannedFrame shown = mode is { } m ? FrameCodec.AsMode(frame, m) : frame;
+            PreviewResult r = ScanSaver.Preview(shown, rotation, processing, guess, guessStickers);
+            return (LoadBitmap(r.PageBmp), r, guessPhotos && ScanSaver.LooksLikePhotos(shown, rotation));
+        }).WaitAsync(cancel);
         if (version != _previewVersion || _previewFrame != frame)
             return;
 
@@ -1469,11 +1548,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>With an online service: pages with faint print redrawn sharp, then the description.</summary>
     private async Task AfterPdfSavedAsync(string path, PdfPage[] pages, DateTime started)
     {
-        if (pages.Any(p => p.HasFaintPrint))
-            pages = await RestoreFaintAsync(path, pages, started) ?? pages;
-        if (_settings.AssistDescribe)
-            await DescribePdfAsync(path, pages);
+        CancellationTokenSource run = new();
+        _pdfAssistRun = run;
+        try
+        {
+            if (pages.Any(p => p.HasFaintPrint))
+                pages = await RestoreFaintAsync(path, pages, started, run.Token) ?? pages;
+            if (_settings.AssistDescribe && !run.IsCancellationRequested)
+                await DescribePdfAsync(path, pages, run.Token);
+        }
+        finally
+        {
+            if (ReferenceEquals(_pdfAssistRun, run))
+                _pdfAssistRun = null;
+            run.Dispose();
+        }
     }
+
+    /// <summary>The online service at work on the PDF just saved (faint pages, description); Esc stops it.</summary>
+    private CancellationTokenSource? _pdfAssistRun;
 
     /// <summary>
     /// The last PDF with pages of faint print redrawn by the online service: its pages as made here and
@@ -1543,12 +1636,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// (see <see cref="FaintRestorer"/>), and writes the file again with them. The pages now in the file,
     /// or null when nothing was redrawn (no such service, an error, or the file was changed meanwhile).
     /// </summary>
-    private async Task<PdfPage[]?> RestoreFaintAsync(string path, PdfPage[] pages, DateTime started)
+    private async Task<PdfPage[]?> RestoreFaintAsync(string path, PdfPage[] pages, DateTime started, CancellationToken cancel)
     {
         string name = Path.GetFileName(path);
         try
         {
-            AssistClient client = await ConnectAssistAsync(CancellationToken.None);
+            AssistClient client = await ConnectAssistAsync(cancel);
             if (client.ImageModel is null)
                 return null;
             Status = string.Format(Strings.FaintRestoringFormat, name);
@@ -1563,7 +1656,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 {
                     PdfPage page = pages[i];
                     if (page.HasFaintPrint
-                        && await Task.Run(() => FaintRestorer.RestoreAsync(client, page, language, CancellationToken.None)) is { } r)
+                        && await Task.Run(() => FaintRestorer.RestoreAsync(client, page, language, cancel)) is { } r)
                     {
                         restored[i] = r.Page;
                         unsure += r.Disputed;
@@ -1592,6 +1685,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             await WriteRestoredChoiceAsync();
             Status = string.Format(Strings.FaintRestoredFormat, name, unsure);
             return restored;
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            return null;   // the file stays as made here
         }
         catch (AssistException e)
         {
@@ -1626,14 +1723,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// the line goes to descript.ion and becomes the document's title (re-written from the same pages,
     /// unless more pages were added to the file meanwhile).
     /// </summary>
-    private async Task DescribePdfAsync(string path, PdfPage[] pages)
+    private async Task DescribePdfAsync(string path, PdfPage[] pages, CancellationToken cancel)
     {
         try
         {
-            AssistClient client = await ConnectAssistAsync(CancellationToken.None);
+            AssistClient client = await ConnectAssistAsync(cancel);
             string language = Localization.Resolve(_settings.Language);
             PdfPage first = pages[0];
-            string? caption = await Task.Run(() => PhotoAssist.DescribeDocumentAsync(client, PdfPages.Decode(first), language));
+            string? caption = await Task.Run(() => PhotoAssist.DescribeDocumentAsync(client, PdfPages.Decode(first), language, cancel));
             if (string.IsNullOrWhiteSpace(caption))
                 return;
             await Task.Run(() => Descriptions.Set(path, caption));
@@ -1644,6 +1741,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
 
             Status = $"{Path.GetFileName(path)}: {caption}";
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            // No description.
         }
         catch (AssistException e)
         {
@@ -1687,6 +1788,30 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     private string TextLanguage => Localization.Resolve(_settings.Language);
+
+    /// <summary>
+    /// For testing: with OMNISCAN_KEEP_FRAMES set to a folder, every frame from the scanner (previews too)
+    /// is written there as it came, to look at what the processing was given.
+    /// </summary>
+    private static void KeepFrame(ScannedFrame frame, bool preview)
+    {
+        if (Environment.GetEnvironmentVariable("OMNISCAN_KEEP_FRAMES") is not { Length: > 0 } folder)
+            return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            string ext = frame.MediaType switch { "image/png" => ".png", "image/jpeg" => ".jpg", _ => ".bmp" };
+            string name = $"{DateTime.Now:yyyyMMdd_HHmmss}_{(preview ? "preview" : "scan")}_{frame.Dpi}{ext}";
+            File.WriteAllBytes(Path.Combine(folder, name), frame.Data);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    /// <summary>Languages written in other scripts than Latin: which way up their pages are is told by reading them.</summary>
+    private static bool NotLatin(string language) =>
+        language.Split('-')[0].ToLowerInvariant() is "ru" or "uk" or "bg" or "el" or "ja" or "ko" or "zh";
 
     /// <summary>
     /// When reading shows that a page is still upside down or sideways (its letter shapes did not tell
@@ -1874,13 +1999,57 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _busyTimer.Stop();
         _busyClock.Stop();
+        _busyRun?.Dispose();
+        _busyRun = null;
         IsBusy = false;
+    }
+
+    /// <summary>The scan (and its processing) under way, which Esc stops; null when what is going on cannot be stopped.</summary>
+    private CancellationTokenSource? _busyRun;
+
+    /// <summary>Marks the busy work just begun as one Esc may stop.</summary>
+    private CancellationToken BeginCancellable()
+    {
+        _busyRun?.Dispose();
+        _busyRun = new CancellationTokenSource();
+        UpdateBusyStatus();
+        return _busyRun.Token;
+    }
+
+    /// <summary>
+    /// Esc: stops the scan under way (a scanner already scanning finishes its pass, and what it sends is
+    /// thrown away), or the online service at work on what was saved. False when nothing could be stopped.
+    /// </summary>
+    public bool Cancel()
+    {
+        if (IsBusy)
+        {
+            if (_busyRun is not { IsCancellationRequested: false } run)
+                return false;
+            run.Cancel();
+            return true;
+        }
+
+        bool stopped = false;
+        foreach (CancellationTokenSource? run in new[] { _assistRun, _pdfAssistRun })
+        {
+            if (run is { IsCancellationRequested: false })
+            {
+                run.Cancel();
+                stopped = true;
+            }
+        }
+
+        if (stopped)
+            Status = Strings.Cancelled;
+        return stopped;
     }
 
     private void UpdateBusyStatus()
     {
         TimeSpan t = _busyClock.Elapsed;
-        Status = $"{_busyText} {(int)t.TotalMinutes}:{t.Seconds:D2}";
+        string hint = _busyRun is { IsCancellationRequested: false } ? "    " + Strings.EscCancels : "";
+        Status = $"{_busyText} {(int)t.TotalMinutes}:{t.Seconds:D2}{hint}";
     }
 
     private static string ErrorText(ScannerException e) => e.Error switch
