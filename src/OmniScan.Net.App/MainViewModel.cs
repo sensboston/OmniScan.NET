@@ -99,6 +99,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         PageTools.ReadTurn = page => NotLatin(TextLanguage) && PageReader.IsAvailable
             ? PageReader.ReadUprightAsync(page, TextLanguage).GetAwaiter().GetResult().Turn
             : null;
+        PageTools.ReadWhenUnsure = page => PageReader.IsAvailable
+            ? PageReader.ReadUprightAsync(page, TextLanguage).GetAwaiter().GetResult().Turn
+            : null;
         _imageFormat = settings.Format == OutputFormat.Pdf ? OutputFormat.Jpeg : settings.Format;
         AllSources = SourceOptions();
         AllColorModes = ColorModeOptions();
@@ -376,19 +379,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
     };
 
     /// <summary>Whether to look for stickers on the next scan: not in the sticker mode already, and once per run.</summary>
-    private bool WantStickersGuess => IsImageFormat && !(Stickers && IsPng) && !_stickersHintUsed;
+    private bool WantStickersGuess => ProcessingOn && IsImageFormat && !(Stickers && IsPng) && !_stickersHintUsed;
 
     public RelayCommand DocumentHintCommand { get; private set; } = null!;
     public RelayCommand DismissDocumentHintCommand { get; private set; } = null!;
 
     /// <summary>Whether to look at the content of the next scan (image formats, until the hint was shown once).</summary>
-    private bool WantContentGuess => IsImageFormat && !_documentHintUsed;
+    private bool WantContentGuess => ProcessingOn && IsImageFormat && !_documentHintUsed;
 
     /// <summary>
     /// Whether to look for photos: scanning into a new PDF (not adding to a saved one), before its first
     /// page, until the hint was shown once.
     /// </summary>
-    private bool WantPhotosGuess => IsPdf && !_photosHintUsed && !Session.HasPages && Session.TargetPath is null;
+    private bool WantPhotosGuess => ProcessingOn && IsPdf && !_photosHintUsed && !Session.HasPages && Session.TargetPath is null;
 
     private void ShowStickersHint(ScannedFrame? savedFrame, int rotation)
     {
@@ -467,7 +470,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         BeginBusy(Strings.ProcessingBusy);
         try
         {
-            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
+            bool deskew = DoDeskew, orient = DoDeskew, white = DoWhitePaper, enhance = DoEnhance;
             (PdfPage page, BitmapSource thumb, BitmapSource full) = await Task.Run(() =>
             {
                 PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white, enhance: enhance).Page!;
@@ -733,6 +736,41 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private RelayCommand? _buyCommand;
     public RelayCommand DiscardPdfCommand { get; private set; } = null!;
 
+    /// <summary>
+    /// The scan as the scanner gave it when off (see <see cref="AppSettings.Processing"/>): applied at once
+    /// to the preview, the PDF pages so far or the last scan saved, like the switches it stands for.
+    /// </summary>
+    public bool ProcessingOn
+    {
+        get => _settings.Processing;
+        set
+        {
+            if (!SetSetting(_settings.Processing, value, v => _settings.Processing = v))
+                return;
+            if (_previewFrame is not null)
+                _ = RedrawPreviewAsync();
+            else if (IsPdf || Session.HasPages)
+                _ = ApplyProcessingAsync();
+            else
+                _ = RedoLastImagesAsync();
+        }
+    }
+
+    /// <summary>The files of the last scan made again with the switches as they are now.</summary>
+    private async Task RedoLastImagesAsync()
+    {
+        if (IsBusy || _lastScan is not { } last || Results.Count == 0)
+            return;
+        await RedoSavedAsync(last.Frame, last.Options with
+        {
+            Date = DateTime.Now,
+            Processing = EffectiveProcessing(),
+            Frames = null,
+            GuessContent = false,
+            GuessStickers = false,
+        });
+    }
+
     public bool AutoCrop
     {
         get => _settings.AutoCrop;
@@ -794,7 +832,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         // A preview on screen is what the switch is about (it is redrawn); the file saved before stays.
         if (IsBusy || _previewFrame is not null)
             return;
-        bool whitePaper = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
+        bool whitePaper = DoWhitePaper, enhance = DoEnhance;
         if (Session.HasPages)
         {
             await Session.SetProcessingAsync(whitePaper, enhance);
@@ -1158,9 +1196,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     /// <summary>The processing switches as they apply to the chosen format: a PDF is never split or cropped.</summary>
     private PipelineOptions EffectiveProcessing() =>
-        IsPdf ? new PipelineOptions(false, false, Deskew, Deskew, WhitePaper: WhitePaper && CanWhitePaper, Enhance: Enhance && CanEnhance)
-        : new PipelineOptions(AutoCrop, SplitPhotos, Deskew, Deskew, Stickers: Stickers && IsPng, WhitePaper: WhitePaper && CanWhitePaper,
-            Receipts: _settings.DetectReceipts, Enhance: Enhance && CanEnhance);
+        !ProcessingOn ? PipelineOptions.None
+        : IsPdf ? new PipelineOptions(false, false, Deskew, Deskew, WhitePaper: DoWhitePaper, Enhance: DoEnhance)
+        : new PipelineOptions(AutoCrop, SplitPhotos, Deskew, Deskew, Stickers: Stickers && IsPng, WhitePaper: DoWhitePaper,
+            Receipts: _settings.DetectReceipts, Enhance: DoEnhance);
+
+    // The switches as they act now: nothing while processing is off.
+    private bool DoDeskew => ProcessingOn && Deskew;
+    private bool DoWhitePaper => ProcessingOn && WhitePaper && CanWhitePaper;
+    private bool DoEnhance => ProcessingOn && Enhance && CanEnhance;
 
     /// <summary>
     /// Scans one PDF page (or the replacement of a page). An automatic scan that finds the same sheet as
@@ -1188,7 +1232,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             BeginBusy(Strings.ProcessingBusy);
             int rotation = frame.DeviceRotation ?? Rotation;
             PdfPage? previous = automatic && !Session.HasReplaceTarget ? Session.LastPage : null;
-            bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance, guessPhotos = WantPhotosGuess;
+            bool deskew = DoDeskew, orient = DoDeskew, white = DoWhitePaper, enhance = DoEnhance, guessPhotos = WantPhotosGuess;
             (PdfPage? page, PageCheck check, BitmapSource? thumb, BitmapSource? full, bool photos) = await Task.Run(() =>
             {
                 (PdfPage? p, PageCheck c) = PdfPages.Make(frame, rotation, deskew, orient, previous, whitePaper: white, enhance: enhance);
@@ -1326,7 +1370,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (options is null)
             {
-                bool deskew = Deskew, orient = Deskew, white = WhitePaper && CanWhitePaper, enhance = Enhance && CanEnhance;
+                bool deskew = DoDeskew, orient = DoDeskew, white = DoWhitePaper, enhance = DoEnhance;
                 (PdfPage page, BitmapSource thumb, BitmapSource full) = await Task.Run(() =>
                 {
                     PdfPage p = PdfPages.Make(frame, rotation, deskew, orient, null, allowBlank: true, whitePaper: white, enhance: enhance).Page!;

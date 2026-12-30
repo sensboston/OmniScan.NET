@@ -40,6 +40,7 @@ public static class Strings
     public static string Format => T();
 
     public static string Processing => T();
+    public static string ProcessingSwitchHint => T();
     public static string SplitPhotos => T();
     public static string AutoCrop => T();
     public static string Stickers => T();

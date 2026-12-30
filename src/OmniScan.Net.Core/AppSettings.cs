@@ -24,6 +24,12 @@ public sealed class AppSettings
     public int JpegQuality { get; set; } = DefaultJpegQuality;
     public string RootFolder { get; set; } = DefaultRootFolder;
 
+    /// <summary>
+    /// Processing on (the switches below apply) or off: the scan saved as the scanner gave it, nothing
+    /// found, cut, straightened or guessed. The switches keep their state while it is off.
+    /// </summary>
+    public bool Processing { get; set; } = true;
+
     public bool AutoCrop { get; set; } = true;
     public bool SplitPhotos { get; set; } = true;
     /// <summary>Straighten: deskew, and turn upright by the text when that is certain.</summary>

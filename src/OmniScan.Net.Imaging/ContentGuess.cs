@@ -197,21 +197,39 @@ public static class ContentGuess
     /// <summary>
     /// Lines of text inside <paramref name="area"/>: letters closed into horizontal bars of
     /// text height. Solid blocks (a colored banner, a picture) become tall blobs and do not count.
+    /// A page lying sideways (a book spread turned on the glass) has its lines counted across: too
+    /// few lines along means they may run the other way.
     /// </summary>
     public static int CountTextLines(Pix page, PixelBox area)
     {
+        Pix? work = WorkCopy(page, area, out int wdpi);
+        if (work is null)
+            return 0;
+        Pix binary = PageTools.Binarize(work);
+        int lines = CountBars(binary, wdpi);
+        return lines >= MinTextLines ? lines : Math.Max(lines, CountBars(binary.Rotate90(1), wdpi));
+    }
+
+    /// <summary><paramref name="area"/> as gray at <see cref="WorkDpi"/> at most; null when outside the page.</summary>
+    private static Pix? WorkCopy(Pix page, PixelBox area, out int wdpi)
+    {
         int dpi = page.XRes > 0 ? page.XRes : 300;
         Pix? clip = page.ClipRectangle(Box.Create(area.X, area.Y, area.Width, area.Height), out _);
+        wdpi = dpi;
         if (clip is null)
-            return 0;
+            return null;
 
         float k = Math.Min(1f, (float)WorkDpi / dpi);
         Pix work = clip.Depth == 1 ? clip.ConvertTo8(false) : clip;
         if (k < 1f)
             work = work.ScaleAreaMap(k, k);
-        int wdpi = (int)Math.Round(dpi * k);
+        wdpi = (int)Math.Round(dpi * k);
+        return work;
+    }
 
-        Pix binary = PageTools.Binarize(work);
+    /// <summary>Horizontal bars of text height in a binary image: letters and words closed together.</summary>
+    private static int CountBars(Pix binary, int wdpi)
+    {
         int join = Math.Max(3, wdpi / 8);    // ~3 mm: letters and words into one bar
         Pix bars = binary.MorphCompSequence($"c{join}.1 + o{Math.Max(3, join / 2)}.1", 0);
         Boxa boxa = bars.ConnComp(8);

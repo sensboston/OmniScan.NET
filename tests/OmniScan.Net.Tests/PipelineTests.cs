@@ -685,6 +685,48 @@ public sealed class PipelineTests
         }
     }
 
+    /// <summary>A white page with text and a band of the given gray along its top (a book's cover or shadow).</summary>
+    private static Pix PageWithBand(uint band, double bandIn, uint paper = 0xf0f0f000u)
+    {
+        Pix page = Pix.Create((int)(6 * Dpi), (int)(8 * Dpi), 32);
+        page.SetResolution(Dpi, Dpi);
+        page.SetAllArbitrary(paper);
+        TextBlock(page, 0.5, 1.0, 5.0, 6.0);
+        uint[] data = page.Data;
+        for (int y = 0; y < (int)(bandIn * Dpi); y++)
+            for (int x = 0; x < page.Width; x++)
+                data[y * page.Wpl + x] = band;
+        return page;
+    }
+
+    [Fact]
+    public void DarkEdges_ABookCoverAlongTheTop_IsTrimmed()
+    {
+        Pix page = PageWithBand(0x40404000u, 0.4);
+
+        Pix trimmed = PageTools.TrimDarkEdges(page);
+
+        Assert.Equal(page.Width, trimmed.Width);
+        Assert.InRange(page.Height - trimmed.Height, (int)(0.38 * Dpi), (int)(0.42 * Dpi));
+    }
+
+    [Fact]
+    public void DarkEdges_APageWithoutThem_IsKept()
+    {
+        Pix page = PageWithBand(0xf0f0f000u, 0.4);
+
+        Assert.Same(page, PageTools.TrimDarkEdges(page));
+    }
+
+    [Fact]
+    public void DarkEdges_ADarkSheet_IsNotEaten()
+    {
+        // Dark all over: paper never begins, so nothing is a band along its edge.
+        Pix page = PageWithBand(0x50505000u, 0.4, paper: 0x60606000u);
+
+        Assert.Same(page, PageTools.TrimDarkEdges(page));
+    }
+
     [Fact]
     public void Stickers_OnASheet_AreCutOneByOne()
     {
@@ -894,5 +936,49 @@ public sealed class PipelineTests
         Assert.Equal(plain.Images.Count, white.Images.Count);
         for (int i = 0; i < plain.Images.Count; i++)
             Assert.Equal(plain.Images[i].Data, white.Images[i].Data);
+    }
+    /// <summary>Paints text lying sideways: the lines run top to bottom, as on a book turned on the glass.</summary>
+    private static void SidewaysText(Pix bed, double xIn, double yIn, double wIn, double hIn)
+    {
+        uint[] data = bed.Data;
+        int wpl = bed.Wpl;
+        int x0 = (int)(xIn * Dpi), y0 = (int)(yIn * Dpi), x1 = (int)((xIn + wIn) * Dpi), y1 = (int)((yIn + hIn) * Dpi);
+        // Lines farther apart than words: across, the letters of two lines do not run together.
+        for (int line = x0; line + 8 < x1; line += 40)
+        {
+            for (int word = y0; word + 30 < y1; word += 38)
+            {
+                for (int x = line; x < line + 8; x++)
+                {
+                    for (int y = word; y < word + 30; y++)
+                        data[y * wpl + x] = 0x20202000u;
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void SidewaysLines_AreCountedAsText()
+    {
+        Pix bed = Bed();
+        SidewaysText(bed, 1.0, 1.0, 6.0, 9.0);
+
+        Assert.True(ContentGuess.CountTextLines(bed, new PixelBox(Dpi, Dpi, 6 * Dpi, 9 * Dpi)) >= ContentGuess.MinTextLines);
+    }
+
+    [Fact]
+    public void BookSidewaysInDarkCover_IsAPage_NotAPhoto()
+    {
+        // A book spread turned on the glass, its dark cover showing around the pages: a page of text to
+        // straighten by its lines, not a photo cut along the cover.
+        Pix bed = Bed();
+        Fill(bed, 0.3, 0.3, 7.9, 11.1, 0x60202000u);
+        Fill(bed, 0.6, 0.6, 7.3, 10.5, 0xF0E8D800u);
+        SidewaysText(bed, 1.0, 1.0, 6.5, 4.5);
+        SidewaysText(bed, 1.0, 6.0, 6.5, 4.5);
+
+        IReadOnlyList<CutFrame> frames = ScanPipeline.Plan(bed, PipelineOptions.All);
+
+        Assert.Equal(ItemKind.Document, Assert.Single(frames).Kind);
     }
 }
