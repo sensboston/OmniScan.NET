@@ -23,9 +23,13 @@ public partial class App : Application
 {
     private const string InstanceName = @"Local\OmniScan.Instance";
     private const string ShowWindowEventName = @"Local\OmniScan.ShowWindow";
+    private const string ScanEventName = @"Local\OmniScan.Scan";
+    private const string PreviewEventName = @"Local\OmniScan.Preview";
 
     private Mutex? _instance;
     private EventWaitHandle? _showWindow;
+    private EventWaitHandle? _scanRequest;
+    private EventWaitHandle? _previewRequest;
     private SettingsStore _store = null!;
     private AppSettings _settings = null!;
     private WiaBackend? _wia;
@@ -59,12 +63,17 @@ public partial class App : Application
         bool serverStart = e.Args.Contains(Autostart.ServerArgument, StringComparer.OrdinalIgnoreCase);
 #endif
         WaitForUpdatedProcess(e.Args);
+        bool? start = StartRequest(e.Args);
 
         _instance = new Mutex(initiallyOwned: true, InstanceName, out bool first);
         if (!first)
         {
-            // Already running: let that process show its window (a server autostart just leaves).
-            if (!serverStart && EventWaitHandle.TryOpenExisting(ShowWindowEventName, out EventWaitHandle? other))
+            // Already running: let that process show its window, and scan when asked to (a server
+            // autostart just leaves).
+            string? name = serverStart ? null
+                : start switch { true => PreviewEventName, false => ScanEventName, null => ShowWindowEventName };
+            if (name is not null && (EventWaitHandle.TryOpenExisting(name, out EventWaitHandle? other)
+                                     || EventWaitHandle.TryOpenExisting(ShowWindowEventName, out other)))
             {
                 other.Set();
                 other.Dispose();
@@ -105,6 +114,26 @@ public partial class App : Application
         }
 
         ShowMainWindow();
+        if (start is bool preview)
+            _model?.RequestStart(preview);
+    }
+
+    /// <summary>
+    /// <c>/scan</c> (false) or <c>/preview</c> (true) on the command line, also written with - or --;
+    /// null without either.
+    /// </summary>
+    internal static bool? StartRequest(string[] args)
+    {
+        foreach (string arg in args)
+        {
+            string word = arg.TrimStart('/', '-');
+            if (word.Equals("scan", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (word.Equals("preview", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return null;
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -116,6 +145,8 @@ public partial class App : Application
         _tray?.Dispose();
         _wia?.Dispose();
         _showWindow?.Dispose();
+        _scanRequest?.Dispose();
+        _previewRequest?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }
@@ -585,10 +616,21 @@ public partial class App : Application
     private void ListenForShowRequests()
     {
         _showWindow = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
+        _scanRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ScanEventName);
+        _previewRequest = new EventWaitHandle(false, EventResetMode.AutoReset, PreviewEventName);
+        WaitHandle[] requests = [_showWindow, _scanRequest, _previewRequest];
         Thread listener = new(() =>
         {
-            while (_showWindow.WaitOne())
-                Dispatcher.BeginInvoke(ShowMainWindow);
+            while (true)
+            {
+                int which = WaitHandle.WaitAny(requests);
+                Dispatcher.BeginInvoke(() =>
+                {
+                    ShowMainWindow();
+                    if (which > 0)
+                        _model?.RequestStart(preview: which == 2);
+                });
+            }
         })
         {
             IsBackground = true,

@@ -73,6 +73,8 @@ Already have the [.NET 10 Desktop Runtime](https://aka.ms/dotnet/10.0/windowsdes
   it downloads, checks and restarts on its own. Can be turned off.
 - **Portable:** settings in a plain `OmniScan.ini` next to the program (or in `%AppData%\OmniScan` if
   that folder is read-only). Nothing is installed, nothing is left behind.
+- **Scan from a shortcut:** `OmniScan.exe /scan` scans at once, `/preview` makes a preview; if OmniScan is
+  already open, its window does it.
 - **29 UI languages**, light and dark theme.
 
 ## First start

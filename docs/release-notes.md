@@ -1,7 +1,9 @@
 **What's new in 1.5.0**
 
-- **Processing switch**: off, the scan is saved as the scanner gives it, without any of the processing below;
-  the checkboxes keep their state for when it is on again.
+- **Command line**: `OmniScan.exe /scan` scans at once, `/preview` makes a preview, also when OmniScan is
+  already open (handy for a desktop shortcut). The Store version answers to `omniscan /scan`.
+- **Processing switch**: off, the scan is saved as the scanner gives it, not cropped, straightened or
+  otherwise changed; the checkboxes keep their state for when it is on again.
 - **Straighten** is now **Straighten and turn upright**, which says what it does. It turns a book spread
   lying sideways, also with Crop margins on and with Latin text languages.
 - **Crop empty margins** also cuts away a book's cover and shadow along the page, and the dark strip at the
