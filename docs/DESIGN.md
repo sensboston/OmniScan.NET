@@ -252,6 +252,10 @@ One executable, two roles that can be active at the same time:
 **Single instance per user.** Starting `OmniScan.exe` while it already runs brings the existing
 window forward (named mutex + event), so the scanner is never driven by two processes.
 
+**Command line.** `/scan` and `/preview` (also with `-` or `--`) scan or preview once a scanner is
+found; started while OmniScan runs, the second process sets a named event for the first one and
+leaves. The Store package has the execution alias `omniscan.exe`.
+
 **Discovery.** UDP broadcast on port 18524: the client sends a probe, servers answer with
 host name, HTTP port and their device list.
 

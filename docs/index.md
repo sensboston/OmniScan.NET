@@ -49,6 +49,8 @@ instead: the same program, about 10 MB instead of 68 MB.
   Turn on sharing on that PC, and OmniScan on the others lists the scanner as if it were their own;
   while someone is scanning there, the others see it and can ask for the scanner.
 - **Keeps itself up to date:** a new version is offered once it is out, and installed with one click.
+- **Scan from a shortcut:** `OmniScan.exe /scan` starts a scan at once, `/preview` a preview; if OmniScan
+  is already open, its window does it. The Microsoft Store version answers to `omniscan /scan` too.
 - **29 languages**, light and dark theme; everything you choose is remembered.
 
 ### First start

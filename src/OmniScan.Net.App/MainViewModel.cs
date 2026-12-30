@@ -60,6 +60,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _status = Strings.Ready;
     private bool _isBusy;
     private bool _isSearching;
+
+    /// <summary>A scan (false: a preview) asked for on the command line, made once a scanner is found.</summary>
+    private bool? _startRequest;
     private BitmapSource? _previewImage;
     private IReadOnlyList<Option<ScanSource>> _sources;
     private IReadOnlyList<int> _dpiValues = AppSettings.StandardDpi;
@@ -1012,6 +1015,26 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _isSearching = false;
             RaiseCommands();
         }
+
+        if (_startRequest is bool preview)
+        {
+            _startRequest = null;
+            if (CanScan())
+                _ = ScanAsync(preview);
+        }
+    }
+
+    /// <summary>
+    /// A scan or a preview asked for from outside (<c>/scan</c>, <c>/preview</c>): made at once when a
+    /// scanner is chosen and nothing is under way, or as soon as the scanners have been looked for.
+    /// Asked while a scan is under way, it is let go: the scan asked for is already being made.
+    /// </summary>
+    public void RequestStart(bool preview)
+    {
+        if (_isSearching || Device is null)
+            _startRequest = preview;
+        else if (CanScan())
+            _ = ScanAsync(preview);
     }
 
     /// <summary>Stores the window placement and writes settings immediately (on close).</summary>
