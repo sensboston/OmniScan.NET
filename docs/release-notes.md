@@ -1,17 +1,13 @@
-**What's new in 1.4.0**
+**What's new in 1.5.0**
 
-- **Keys**: Enter scans, F3 shows a preview (both can be changed in Settings), Esc stops a scan under way.
-- **Stickers** (PNG) cut a sheet of stickers into its stickers, each along its outline. Switched on after
-  a scan was saved, they cut that scan without scanning again.
-- **Zoom on the preview**: the mouse wheel zooms, the middle button moves the picture, a double click
-  shows it whole.
-- **Enhance** — a new checkbox: clear contrast for documents, photos and stickers. **Remove paper color**
-  keeps stamps and colored marks in their colors.
-- **Which way up** is decided by reading the page for Cyrillic, Greek and Asian text (Windows 10 and 11).
-- **Straighten** fixes pages laid up to 15 degrees off; a crooked colored receipt still gets white paper.
-- **Separate photos**: frames fit photos lying close together or against the glass edge, in the preview too.
-- **Turning photos** with an online service is faster.
-- The preview follows the Color list and the checkboxes at once; the selected tab in Settings stands out.
+- **Processing switch**: off, the scan is saved as the scanner gives it, without any of the processing below;
+  the checkboxes keep their state for when it is on again.
+- **Straighten** is now **Straighten and turn upright**, which says what it does. It turns a book spread
+  lying sideways, also with Crop margins on and with Latin text languages.
+- **Crop empty margins** also cuts away a book's cover and shadow along the page, and the dark strip at the
+  edge of the glass.
+- **Separate photos**: cards put a few millimeters apart are cut one by one.
+- Two cards lying close together are no longer taken for a sheet of stickers.
 
 **Downloads**
 

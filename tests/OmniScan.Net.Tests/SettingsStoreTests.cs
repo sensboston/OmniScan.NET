@@ -17,6 +17,7 @@ public sealed class SettingsStoreTests
         Assert.Equal(AppSettings.DefaultRootFolder, settings.RootFolder);
         Assert.Null(settings.DeviceId);
         Assert.Null(settings.Language);
+        Assert.True(settings.Processing);
     }
 
     [Fact]
@@ -37,6 +38,7 @@ public sealed class SettingsStoreTests
             SplitPhotos = false,
             Deskew = false,
             WhitePaper = true,
+            Processing = false,
             AutoContinueSeconds = 25,
             CheckUpdates = false,
             ScanKey = "F5",
@@ -58,6 +60,7 @@ public sealed class SettingsStoreTests
         Assert.Equal(original.ColorMode, loaded.ColorMode);
         Assert.Equal(original.Format, loaded.Format);
         Assert.Equal(original.JpegQuality, loaded.JpegQuality);
+        Assert.Equal(original.Processing, loaded.Processing);
         Assert.Equal(original.RootFolder, loaded.RootFolder);
         Assert.False(loaded.AutoCrop);
         Assert.False(loaded.SplitPhotos);

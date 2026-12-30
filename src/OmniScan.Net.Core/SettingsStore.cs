@@ -83,6 +83,7 @@ public sealed class SettingsStore
         Key(b, "JpegQuality", s.JpegQuality);
         Key(b, "Folder", s.RootFolder);
         Section(b, "Processing");
+        Key(b, "On", s.Processing);
         Key(b, "SeparatePhotos", s.SplitPhotos);
         Key(b, "CropMargins", s.AutoCrop);
         Key(b, "Straighten", s.Deskew);
@@ -202,6 +203,7 @@ public sealed class SettingsStore
                 case ("scan", "format"): s.Format = Enum<OutputFormat>(value, s.Format); break;
                 case ("scan", "jpegquality"): s.JpegQuality = Int(value, s.JpegQuality); break;
                 case ("scan", "folder"): s.RootFolder = value; break;
+                case ("processing", "on"): s.Processing = Bool(value, s.Processing); break;
                 case ("processing", "separatephotos"): s.SplitPhotos = Bool(value, s.SplitPhotos); break;
                 case ("processing", "cropmargins"): s.AutoCrop = Bool(value, s.AutoCrop); break;
                 case ("processing", "straighten"): s.Deskew = Bool(value, s.Deskew); break;

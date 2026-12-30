@@ -90,6 +90,8 @@ public static class ScanPipeline
         IReadOnlyList<BedItem> items = BedLayout.Group(ContentGuess.MarkText(page, BedAnalyzer.Analyze(page)));
         if (options.Stickers)
             items = StickerSheet(page, items, dpi) is { } stickers ? stickers.Items : Separate(items, dpi);
+        else if (options.SplitPhotos)
+            items = SplitCloseCards(page, items, dpi);
         if (items.Count == 0)
             return [];
 
@@ -256,8 +258,16 @@ public static class ScanPipeline
         double solid = found.Where(o => o.Density >= SolidSticker).Sum(o => o.Bounds.Width * o.Bounds.Height);
         if (found.Count < 2 || solid < SolidShare * all)
             return null;
+        // Each sticker is small on its sheet; things that fill what was grouped (two cards put close
+        // together) lie on the glass, not on a backing.
+        double sheetArea = sheet.Bounds.Width * sheet.Bounds.Height;
+        if (found.Max(o => o.Bounds.Width * o.Bounds.Height) > MaxStickerShare * sheetArea)
+            return null;
         return (inside, found.Select(o => new BedItem(ItemKind.Photo, o.Bounds, o.Box, [o])).ToList());
     }
+
+    /// <summary>A sticker covers at most this share of its sheet (more: a card or photo lying among others).</summary>
+    private const double MaxStickerShare = 0.25;
 
     /// <summary>A sticker on a sheet covers at least this share of its hull (words of text: less).</summary>
     private const double SolidSticker = 0.4;
@@ -284,6 +294,59 @@ public static class ScanPipeline
         int x1 = (int)Math.Ceiling(corners.Max(p => p.X)), y1 = (int)Math.Ceiling(corners.Max(p => p.Y));
         return PageTools.KeepOnly(sheet, frame.Rect.Shrink(-SheetCutMargin * dpi), new PixelBox(x0, y0, x1 - x0 + 1, y1 - y0 + 1), 0);
     }
+
+    /// <summary>
+    /// Cards or photos put on the glass closer than the grouping gap show as one thing; their white
+    /// margins hide that it is not a page. Looked at finer, such a thing falls apart into solid pieces
+    /// the size of a card that fill it nearly whole: each is cut on its own. A page falls apart into
+    /// words and lines, mostly paper, and is kept whole.
+    /// </summary>
+    private static IReadOnlyList<BedItem> SplitCloseCards(Pix page, IReadOnlyList<BedItem> items, int dpi)
+    {
+        List<BedItem>? result = null;
+        for (int n = 0; n < items.Count; n++)
+        {
+            BedItem item = items[n];
+            List<BedObject>? cards = item.Kind == ItemKind.Document
+                                     && Math.Max(item.Bounds.Width, item.Bounds.Height) >= 2 * MinCard * dpi
+                ? CardsIn(page, item, dpi) : null;
+            if (cards is null)
+            {
+                result?.Add(item);
+                continue;
+            }
+
+            result ??= items.Take(n).ToList();
+            result.AddRange(cards.Select(c => new BedItem(ItemKind.Photo, c.Bounds, c.Box, [c])));
+        }
+
+        return result ?? items;
+    }
+
+    private static List<BedObject>? CardsIn(Pix page, BedItem item, int dpi)
+    {
+        Pix inside = PageTools.WhitenOutside(page, item.Bounds);
+        List<BedObject> found = BedAnalyzer.Analyze(inside, SheetGroupGap, SheetCloseSize).Objects
+            .Where(o => Math.Min(o.Bounds.Width, o.Bounds.Height) >= SheetMinSticker * dpi)
+            .ToList();
+        List<BedObject> cards = found
+            .Where(o => Math.Min(o.Bounds.Width, o.Bounds.Height) >= MinCard * dpi && o.Density >= StickerDensity)
+            .ToList();
+        double area = item.Bounds.Width * item.Bounds.Height;
+        // Besides the cards: what lies on them, and their edges and shadows (thin lines, mostly lid).
+        return cards.Count >= 2 && found.All(o => o.Density < EdgeDensity || cards.Any(c => Within(o.Box, c.Box)))
+               && cards.Sum(c => c.Bounds.Width * c.Bounds.Height) >= CardsCover * area
+            ? cards : null;
+    }
+
+    /// <summary>Shorter side of a card or photo, inches (a business card is 2).</summary>
+    private const double MinCard = 1.5;
+
+    /// <summary>Density of a card's edge or shadow found on its own: a thin line around mostly lid (words are denser).</summary>
+    private const double EdgeDensity = 0.15;
+
+    /// <summary>Share of a thing that cards put close together cover between them.</summary>
+    private const double CardsCover = 0.7;
 
     /// <summary>The page with a sticker sheet's edge painted white (see <see cref="StickerSheet"/>); null when it is no such sheet.</summary>
     private static Pix? SheetOf(Pix page)
@@ -459,6 +522,8 @@ public static class ScanPipeline
     private static Pix CutSheet(Pix page, CutFrame frame, PipelineOptions options)
     {
         Pix sheet = PageTools.Extract(page, frame.Rect);
+        if (options.AutoCrop && !frame.Manual)
+            sheet = PageTools.TrimDarkEdges(sheet);
         if (options.WhitePaper)
             sheet = PageTools.WhitenPaper(sheet);
         if (options.Deskew)

@@ -88,6 +88,90 @@ public static class PageTools
         return Clip(image, left, top, right - left, bottom - top);
     }
 
+    /// <summary>
+    /// Cuts away the dark bands a book leaves along the edges of its page: the cover around it, the
+    /// shadow of its thickness where the lid does not lie flat. A side is trimmed while its outermost
+    /// line is mostly darker than the paper in the middle of the sheet, at most <see cref="MaxDarkEdge"/>
+    /// of the size. A side where paper does not begin within that is left as it is: a colored card or a
+    /// dark sheet is not eaten. A sheet cut out with a margin of white lid starts with paper and keeps it.
+    /// </summary>
+    public static Pix TrimDarkEdges(Pix sheet)
+    {
+        if (sheet.Depth != 32 && sheet.Depth != 8)
+            return sheet;
+
+        int w = sheet.Width, h = sheet.Height;
+        byte[] gray = new byte[w * h];
+        byte[] sat = new byte[w * h];
+        PixelAccess.ReadGrayAndSaturation(sheet, gray, sat);
+
+        // The paper: a light level of the middle of the sheet (most of a page is paper, not ink).
+        int[] hist = new int[256];
+        for (int y = h / 4; y < h * 3 / 4; y += 2)
+            for (int x = w / 4; x < w * 3 / 4; x += 2)
+                hist[gray[y * w + x]]++;
+        int total = hist.Sum(), seen = 0, paper = 255;
+        while (paper > 0 && (seen += hist[paper]) < total * (1 - PaperPercentile))
+            paper--;
+        int dark = paper - DarkerThanPaper;
+        if (dark < MinPaperForEdges - DarkerThanPaper)
+            return sheet;
+
+        double RowShare(int y, int x0, int x1)
+        {
+            int n = 0;
+            for (int x = x0; x < x1; x++)
+                n += gray[y * w + x] < dark ? 1 : 0;
+            return (double)n / Math.Max(1, x1 - x0);
+        }
+
+        double ColShare(int x, int y0, int y1)
+        {
+            int n = 0;
+            for (int y = y0; y < y1; y++)
+                n += gray[y * w + x] < dark ? 1 : 0;
+            return (double)n / Math.Max(1, y1 - y0);
+        }
+
+        int maxX = (int)(w * MaxDarkEdge), maxY = (int)(h * MaxDarkEdge);
+        int top = 0, bottom = h, left = 0, right = w;
+        while (top < maxY && RowShare(top, 0, w) >= DarkLineShare)
+            top++;
+        if (top == maxY)
+            top = 0;
+        while (h - bottom < maxY && RowShare(bottom - 1, 0, w) >= DarkLineShare)
+            bottom--;
+        if (h - bottom == maxY)
+            bottom = h;
+        while (left < maxX && ColShare(left, top, bottom) >= DarkLineShare)
+            left++;
+        if (left == maxX)
+            left = 0;
+        while (w - right < maxX && ColShare(right - 1, top, bottom) >= DarkLineShare)
+            right--;
+        if (w - right == maxX)
+            right = w;
+
+        if (top == 0 && left == 0 && bottom == h && right == w)
+            return sheet;
+        return Clip(sheet, left, top, right - left, bottom - top);
+    }
+
+    /// <summary>Widest dark band trimmed along a side of a page, a share of its size.</summary>
+    private const double MaxDarkEdge = 0.12;
+
+    /// <summary>The paper level is the one this share of the middle of the sheet is lighter than or as light as.</summary>
+    private const double PaperPercentile = 0.5;
+
+    /// <summary>Levels below the paper for a pixel to be darker than it (ink, cover, shadow).</summary>
+    private const int DarkerThanPaper = 45;
+
+    /// <summary>The paper must be at least this light for its edges to be looked at (darker: not a page).</summary>
+    private const int MinPaperForEdges = 150;
+
+    /// <summary>A line along a side is a dark band when this share of it is darker than the paper (a line of text: far less).</summary>
+    private const double DarkLineShare = 0.5;
+
     /// <summary>Widest light fringe trimmed by <see cref="TrimFringe"/>, inches (about 0.6 mm).</summary>
     private const double MaxFringe = 0.025;
 
@@ -655,7 +739,7 @@ public static class PageTools
     /// Clockwise rotation (0/90/180/270) that makes the text upright, or null when the page has too
     /// little text to tell. <paramref name="minConfidence"/>: Leptonica's 8 for pages, higher for photos.
     /// </summary>
-    public static int? FindTextRotation(Pix page, float minConfidence = 8.0f)
+    public static int? FindTextRotation(Pix page, float minConfidence = PageConfidence)
     {
         if (ReadTurn?.Invoke(page) is int byReading)
             return byReading;
@@ -676,8 +760,23 @@ public static class PageTools
         // neither. A turn is made only when reading the page does not say otherwise.
         if (turn is int t and not 0 && ReadingSays?.Invoke(page, t) is bool better)
             return better ? t : 0;
+
+        // Too unsure on a page (a colored or yellowed book spread lying sideways, two languages on it):
+        // reading it in the four turns decides. Photos are left as they are rather than read four times.
+        if (turn is null && minConfidence <= PageConfidence && ReadWhenUnsure?.Invoke(page) is int read)
+            return read;
         return turn;
     }
+
+    /// <summary>Leptonica's confidence for the way up of a page, the default of <see cref="FindTextRotation"/>.</summary>
+    private const float PageConfidence = 8.0f;
+
+    /// <summary>
+    /// Which way up a page is by reading it in all four turns (clockwise turn, 0 when it reads best as
+    /// it is), set by the program to the text recognition of Windows; asked when the letter shapes cannot
+    /// tell. Null from it: no text recognition, nothing read.
+    /// </summary>
+    public static Func<Pix, int?>? ReadWhenUnsure { get; set; }
 
     /// <summary>
     /// Whether the page reads better turned (true), worse (false) or the reading cannot tell (null); set
